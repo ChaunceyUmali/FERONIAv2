@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme {
+  --font-inter: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sora: 'Sora', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Inter as the site-wide default */
+body {
+  font-family: var(--font-inter);
+}
