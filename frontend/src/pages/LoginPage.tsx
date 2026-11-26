@@ -1,10 +1,35 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Eye, EyeOff, Lock, User, ArrowLeft } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Eye, EyeOff, Lock, User, ArrowLeft, Shield, Wrench, Stethoscope } from 'lucide-react'
 
 export default function LoginPage() {
+  const navigate = useNavigate()
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [remember, setRemember] = useState(false)
+
+  const handleQuickSignIn = (role: 'Admin' | 'Keeper' | 'Veterinarian') => {
+    if (role === 'Admin') {
+      setUsername('admin_chauncey')
+      setPassword('••••••••')
+      navigate('/admin/dashboard')
+    } else if (role === 'Keeper') {
+      setUsername('keeper_alex')
+      setPassword('••••••••')
+      navigate('/admin/dashboard')
+    } else if (role === 'Veterinarian') {
+      setUsername('vet_sarah')
+      setPassword('••••••••')
+      navigate('/admin/dashboard')
+    }
+  }
+
+  const handleSignIn = (e: React.FormEvent) => {
+    e.preventDefault()
+    // For now, route directly into dashboard
+    navigate('/admin/dashboard')
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-50/40 via-white to-gray-50/80 flex flex-col justify-center items-center px-4 py-12 relative overflow-hidden">
@@ -39,7 +64,7 @@ export default function LoginPage() {
           </div>
 
           {/* Form */}
-          <form className="space-y-5" onSubmit={(e) => e.preventDefault()}>
+          <form className="space-y-5" onSubmit={handleSignIn}>
             {/* Username */}
             <div>
               <label
@@ -56,6 +81,8 @@ export default function LoginPage() {
                   id="username"
                   type="text"
                   autoComplete="username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
                   placeholder="Enter your username"
                   className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50/50
                              text-sm text-gray-900 placeholder-gray-400
@@ -81,6 +108,8 @@ export default function LoginPage() {
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
                   className="w-full pl-10 pr-12 py-3 rounded-xl border border-gray-200 bg-gray-50/50
                              text-sm text-gray-900 placeholder-gray-400
@@ -160,6 +189,46 @@ export default function LoginPage() {
               Sign In
             </button>
           </form>
+
+          {/* Quick Sign-In Buttons (Development Helper) */}
+          <div className="mt-6 pt-5 border-t border-gray-100">
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                ⚡ Quick Sign-In (Dev)
+              </span>
+              <span className="text-[10px] text-emerald-700 bg-emerald-50 font-medium px-2 py-0.5 rounded-md">
+                1-Click
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => handleQuickSignIn('Admin')}
+                className="flex flex-col items-center justify-center p-2 rounded-xl border border-gray-200 hover:border-emerald-600 hover:bg-emerald-50/50 text-gray-700 hover:text-emerald-800 text-xs font-medium transition-all group"
+              >
+                <Shield className="w-4 h-4 text-emerald-700 mb-1 group-hover:scale-110 transition-transform" />
+                <span>Admin</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleQuickSignIn('Keeper')}
+                className="flex flex-col items-center justify-center p-2 rounded-xl border border-gray-200 hover:border-teal-600 hover:bg-teal-50/50 text-gray-700 hover:text-teal-800 text-xs font-medium transition-all group"
+              >
+                <Wrench className="w-4 h-4 text-teal-700 mb-1 group-hover:scale-110 transition-transform" />
+                <span>Keeper</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleQuickSignIn('Veterinarian')}
+                className="flex flex-col items-center justify-center p-2 rounded-xl border border-gray-200 hover:border-cyan-600 hover:bg-cyan-50/50 text-gray-700 hover:text-cyan-800 text-xs font-medium transition-all group"
+              >
+                <Stethoscope className="w-4 h-4 text-cyan-700 mb-1 group-hover:scale-110 transition-transform" />
+                <span>Vet</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Footer note */}

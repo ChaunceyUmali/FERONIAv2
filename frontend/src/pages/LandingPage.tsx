@@ -8,8 +8,8 @@ import Navbar from '../components/layout/Navbar'
 // Place files in /public/hero/ and reference them as '/hero/filename.jpg'.
 // ---------------------------------------------------------------------------
 const heroImages: { src: string; alt: string }[] = [
-  { src: '/hero/frieren.jpg', alt: 'Tarantula' },
-  // { src: '/hero/snake.jpg',     alt: 'Snake'     },
+  { src: '/hero/BeardedDragon.jpg', alt: 'Bearded Dragon' },
+  { src: '/hero/BallPython.png', alt: 'Ball Python' }
   // { src: '/hero/lizard.jpg',    alt: 'Lizard'    },
 ]
 
@@ -263,38 +263,25 @@ export default function LandingPage() {
 
         {/* 4. System Overview — module showcase */}
         <section id="overview" className="py-24 px-4 bg-white">
-          <div className="max-w-6xl mx-auto">
-
-            {/* Header */}
-            <div className="text-center mb-14">
-              <h1 className="font-sora text-1xl sm:text-3xl font-extrabold text-gray-900 mb-4">
-                All your facility operations in one system
-              </h1>
-              <h2 className="text-lg sm:text-xl text-gray-500 font-normal max-w-lg mx-auto leading-relaxed">
-                FERONIA connects your data, teams, and daily tasks in a seamless workflow.
-              </h2>
-            </div>
-
-            {/* Outer container */}
-            <div className="rounded-3xl border border-gray-100 bg-gray-50 p-6 sm:p-8 shadow-sm">
-              {/* Inner 2×3 grid of module boxes */}
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 h-140 gap-5">
-                {modules.map(({ icon, title, desc, color }) => (
-                  <div
-                    key={title}
-                    className="flex flex-col gap-5 group relative bg-white rounded-2xl p-6 border border-gray-100
-                               hover:shadow-lg hover:-translate-y-1 transition-all duration-250 overflow-hidden"
-                  >
-                    {/* Icon bubble */}
-                    <div className={`w-12 h-12 rounded-full bg-gradient-to-br ${color} flex items-center justify-center text-2xl mb-4 shadow-sm`}>
-                      {icon}
-                    </div>
-
-                    <h3 className="font-bold text-gray-900 text-lg mb-2">{title}</h3>
-                    <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
-                  </div>
-                ))}
-              </div>
+          <div className="max-w-6xl mx-auto text-center">
+            <h2 className="font-sora text-3xl sm:text-4xl font-extrabold mb-4 text-gray-900">
+              All your facility operations in one system
+            </h2>
+            <p className="text-gray-500 text-lg mb-14 max-w-xl mx-auto">
+              FERONIA connects your data, teams, and daily tasks in a seamless workflow.
+            </p>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+              {modules.map(({ icon, title, desc }) => (
+                <div
+                  key={title}
+                  className="p-6 rounded-2xl border border-gray-100 bg-gray-50 hover:border-emerald-200
+                             hover:bg-emerald-50/50 hover:shadow-md transition-all duration-200 text-left"
+                >
+                  <div className="text-3xl mb-3 flex items-center">{icon}</div>
+                  <h3 className="font-bold text-gray-900 text-lg mb-1">{title}</h3>
+                  <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
