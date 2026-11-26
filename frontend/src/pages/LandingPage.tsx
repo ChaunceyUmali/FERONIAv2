@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { Pencil } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Pencil, Phone, Mail, MapPin, UserPlus, LogIn } from 'lucide-react'
 import Navbar from '../components/layout/Navbar'
 
 // ---------------------------------------------------------------------------
@@ -299,44 +300,192 @@ export default function LandingPage() {
         </section>
 
         {/* 5. Contact */}
-        <section id="contact" className="py-24 px-4 bg-gray-50">
-          <div className="max-w-2xl mx-auto text-center">
-            <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">Get in Touch</h2>
-            <p className="text-gray-500 text-lg mb-10">
-              Have questions? We'd love to hear from you.
-            </p>
-            <form className="space-y-4 text-left" onSubmit={(e) => e.preventDefault()}>
-              <div className="grid sm:grid-cols-2 gap-4">
-                <input
-                  type="text"
-                  placeholder="Your name"
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 text-sm"
-                />
-                <input
-                  type="email"
-                  placeholder="Email address"
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 text-sm"
-                />
+        <section id="contact" className="py-20 sm:py-28 px-4 bg-white">
+          <div className="max-w-6xl mx-auto">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-start">
+
+              {/* LEFT — heading, description, contact info */}
+              <div>
+                {/* Badge */}
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-widest uppercase bg-green-100 text-green-800 mb-5">
+                  Contact Us 🌿
+                </span>
+
+                {/* Heading */}
+                <h2 className="font-sora text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold text-gray-900 leading-tight mb-5">
+                  We're here to help elevate your facility
+                </h2>
+
+                {/* Description */}
+                <p className="text-gray-500 text-base leading-relaxed mb-10 max-w-md">
+                  Have questions or want to collaborate? Reach out to our wildlife team or request a personalized walkthrough.
+                </p>
+
+                {/* Contact info row */}
+                <div className="flex flex-wrap gap-6 sm:gap-10">
+                  {/* Phone */}
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-green-900 text-white flex items-center justify-center shrink-0">
+                      <Phone className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-400 font-medium">Phone</p>
+                      <a href="tel:+639280543536" className="text-sm font-bold text-gray-900 hover:text-green-700 transition-colors">
+                        +63 928 054 3536
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* Email */}
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-green-900 text-white flex items-center justify-center shrink-0">
+                      <Mail className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-400 font-medium">Email</p>
+                      <a href="mailto:info@feronia.com" className="text-sm font-bold text-gray-900 hover:text-green-700 transition-colors">
+                        info@feronia.com
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* Location */}
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-green-900 text-white flex items-center justify-center shrink-0">
+                      <MapPin className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-gray-400 font-medium">Location</p>
+                      <p className="text-sm font-bold text-gray-900">Philippines</p>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <textarea
-                rows={4}
-                placeholder="Your message"
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 text-sm resize-none"
-              />
-              <button
-                type="submit"
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-semibold
-                           hover:shadow-lg hover:scale-[1.01] transition-all duration-200"
-              >
-                Send Message
-              </button>
-            </form>
+
+              {/* RIGHT — Partner card */}
+              <div className="bg-white rounded-2xl border border-gray-200 shadow-md p-8 sm:p-10">
+                <h3 className="text-sm font-extrabold tracking-widest uppercase text-gray-900 mb-3">
+                  Partner with FERONIA
+                </h3>
+                <p className="text-gray-500 text-sm leading-relaxed mb-8">
+                  Join wildlife sanctuaries, rescue centers, and conservation facilities worldwide leveraging FERONIA for seamless daily care.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* Request Collaboration */}
+                  <a
+                    href="#request-collaborators"
+                    className="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-green-900 text-white text-sm font-semibold
+                               hover:bg-green-800 transition-all duration-200"
+                  >
+                    Request Collaboration <span>→</span>
+                  </a>
+
+                  {/* Log In */}
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center justify-center px-6 py-3 rounded-full border-2 border-gray-300 text-gray-900 text-sm font-semibold
+                               hover:border-green-900 hover:text-green-900 transition-all duration-200"
+                  >
+                    Log In
+                  </Link>
+                </div>
+              </div>
+
+            </div>
           </div>
         </section>
 
         {/* Footer */}
-        <footer className="py-8 px-4 border-t border-gray-100 text-center text-sm text-gray-400">
-          © {new Date().getFullYear()} FERONIA. All rights reserved.
+        <footer className="bg-green-950 text-white">
+          {/* Main footer content */}
+          <div className="max-w-6xl mx-auto px-6 lg:px-8 pt-14 pb-10">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8">
+
+              {/* Col 1 — Brand */}
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-lg font-extrabold tracking-tight">FERONIA</span>
+                </div>
+                <p className="text-xs text-green-300/60 uppercase tracking-widest font-medium mb-5">
+                  Wildlife Facility Management
+                </p>
+                {/* Social icons */}
+                <div className="flex items-center gap-2">
+                  {['f', '📷', '▶'].map((icon, i) => (
+                    <a
+                      key={i}
+                      href="#"
+                      className="w-8 h-8 rounded-full bg-green-800/60 hover:bg-green-700 flex items-center justify-center text-xs text-green-200 transition-colors"
+                    >
+                      {icon}
+                    </a>
+                  ))}
+                </div>
+              </div>
+
+              {/* Col 2 — Modules */}
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-widest text-green-300/80 mb-4">
+                  Modules
+                </h4>
+                <ul className="space-y-2.5">
+                  {['Animal & Medical Care', 'Enclosure & Habitat', 'Breeding & Incubation', 'Inventory & Reports'].map((item) => (
+                    <li key={item}>
+                      <a href="#features" className="text-sm text-green-100/70 hover:text-white transition-colors">
+                        {item}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Col 3 — Support */}
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-widest text-green-300/80 mb-4">
+                  Support
+                </h4>
+                <ul className="space-y-2.5">
+                  {['Help Center & Docs', 'User Guides', 'Privacy Policy', 'Terms of Service'].map((item) => (
+                    <li key={item}>
+                      <a href="#" className="text-sm text-green-100/70 hover:text-white transition-colors">
+                        {item}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Col 4 — Stay Updated */}
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-widest text-green-300/80 mb-4">
+                  Stay Updated
+                </h4>
+                <form className="flex" onSubmit={(e) => e.preventDefault()}>
+                  <input
+                    type="email"
+                    placeholder="Your email"
+                    className="flex-1 min-w-0 px-4 py-2.5 rounded-l-full bg-green-900 border border-green-700 text-sm text-white placeholder-green-400/60 focus:outline-none focus:border-emerald-400"
+                  />
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-r-full bg-emerald-500 text-white text-sm font-semibold hover:bg-emerald-400 transition-colors"
+                  >
+                    Join
+                  </button>
+                </form>
+              </div>
+
+            </div>
+          </div>
+
+          {/* Bottom bar */}
+          <div className="border-t border-green-800/60">
+            <div className="max-w-6xl mx-auto px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-green-300/50">
+              <p>© {new Date().getFullYear()} FERONIA Wildlife Facility Management System.</p>
+              <p>All rights reserved.</p>
+            </div>
+          </div>
         </footer>
       </main>
     </div>

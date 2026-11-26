@@ -1,16 +1,53 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 
 const navLinks = [
-  { label: 'Home', href: '#home' },
-  { label: 'Features', href: '#features' },
-  { label: 'About Us', href: '#about' },
-  { label: 'System Overview', href: '#overview' },
-  { label: 'Contact Us', href: '#contact' },
+  { label: 'Home', href: '#home', id: 'home' },
+  { label: 'Features', href: '#features', id: 'features' },
+  { label: 'About Us', href: '#about', id: 'about' },
+  { label: 'System Overview', href: '#overview', id: 'overview' },
+  { label: 'Contact Us', href: '#contact', id: 'contact' },
 ]
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [active, setActive] = useState('Home')
+
+  useEffect(() => {
+    const handleScroll = () => {
+      // If user has scrolled to the very bottom of the page, highlight the last section
+      const isAtBottom =
+        window.innerHeight + Math.round(window.scrollY) >=
+        document.documentElement.scrollHeight - 60
+
+      if (isAtBottom) {
+        setActive(navLinks[navLinks.length - 1].label)
+        return
+      }
+
+      // 150px threshold gives comfortable headroom under the 64px fixed navbar
+      const threshold = 150
+
+      for (let i = navLinks.length - 1; i >= 0; i--) {
+        const section = document.getElementById(navLinks[i].id)
+        if (section) {
+          const rect = section.getBoundingClientRect()
+          if (rect.top <= threshold) {
+            setActive(navLinks[i].label)
+            return
+          }
+        }
+      }
+
+      // Default back to top section
+      setActive(navLinks[0].label)
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    handleScroll() // Initial check on load
+
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-100 shadow-sm">
@@ -48,13 +85,13 @@ export default function Navbar() {
 
           {/* Login Button */}
           <div className="hidden md:flex items-center gap-3">
-            <a
-              href="/login"
+            <Link
+              to="/login"
               className="px-5 py-2 text-sm font-semibold rounded-lg border-2 border-emerald-600 text-emerald-700
                          hover:bg-emerald-600 hover:text-white transition-all duration-200"
             >
               Log In
-            </a>
+            </Link>
           </div>
 
           {/* Mobile Hamburger */}
@@ -91,13 +128,13 @@ export default function Navbar() {
             </a>
           ))}
           <div className="pt-2">
-            <a
-              href="/login"
+            <Link
+              to="/login"
               className="block w-full text-center px-4 py-2.5 rounded-lg border-2 border-emerald-600 text-emerald-700
                          font-semibold text-sm hover:bg-emerald-600 hover:text-white transition-all duration-200"
             >
               Log In
-            </a>
+            </Link>
           </div>
         </div>
       </div>
