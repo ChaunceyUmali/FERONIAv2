@@ -1,0 +1,13 @@
+import VetLayout from '../../components/layout/VetLayout'
+
+export default function VetFollowUps() {
+  return (
+    <VetLayout>
+      <div className="mb-6">
+        <h1 className="font-sora text-2xl sm:text-[28px] font-extrabold tracking-tight text-stone-900">
+          Follow-ups
+        </h1>
+      </div>
+    </VetLayout>
+  )
+}

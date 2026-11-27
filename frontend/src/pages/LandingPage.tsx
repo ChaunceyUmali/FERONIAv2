@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Pencil, Phone, Mail, MapPin, UserPlus, LogIn } from 'lucide-react'
+import { Pencil, Phone, Mail, MapPin } from 'lucide-react'
 import Navbar from '../components/layout/Navbar'
 
 // ---------------------------------------------------------------------------

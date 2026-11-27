@@ -21,12 +21,16 @@ export default function LoginPage() {
     } else if (role === 'Veterinarian') {
       setUsername('vet_sarah')
       setPassword('••••••••')
-      navigate('/admin/dashboard')
+      navigate('/vet/dashboard')
     }
   }
 
   const handleSignIn = (e: React.FormEvent) => {
     e.preventDefault()
+    if (username.toLowerCase().includes('vet')) {
+      navigate('/vet/dashboard')
+      return
+    }
     // For now, route directly into dashboard
     navigate('/admin/dashboard')
   }
