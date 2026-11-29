@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
+import { Link } from 'react-router-dom'
 import {
   PawPrint,
   Archive,
@@ -10,102 +11,20 @@ import {
   Dna,
   Mars,
   Venus,
+  Upload,
+  RefreshCw,
+  AlertCircle,
+  Loader2,
 } from 'lucide-react'
 import AdminLayout from '../../components/layout/AdminLayout'
-
-export type AnimalStatus =
-  | 'Healthy'
-  | 'Injured'
-  | 'Under Observation'
-  | 'Under Treatment'
-  | 'Quarantine'
-
-export type AnimalGender = 'Male' | 'Female'
-
-export interface AnimalRecord {
-  id: string
-  name: string
-  species: string
-  speciesType: string
-  gender: AnimalGender
-  enclosureId: string | null
-  status: AnimalStatus
-  image: string
-  archived?: boolean
-}
-
-const initialAnimals: AnimalRecord[] = [
-  {
-    id: 'ANM-089',
-    name: 'Haribon',
-    species: 'Philippine Eagle',
-    speciesType: 'Avian · Raptor',
-    gender: 'Male',
-    enclosureId: 'ENC-02',
-    status: 'Healthy',
-    image: 'https://images.unsplash.com/photo-1611689342806-0863700ce1e4?auto=format&fit=crop&w=160&q=80',
-  },
-  {
-    id: 'ANM-092',
-    name: 'Kala',
-    species: 'Reticulated Python',
-    speciesType: 'Reptile · Constrictor',
-    gender: 'Female',
-    enclosureId: 'ENC-07',
-    status: 'Under Observation',
-    image: 'https://images.unsplash.com/photo-1531386151447-fd76ad50012f?auto=format&fit=crop&w=160&q=80',
-  },
-  {
-    id: 'ANM-095',
-    name: 'Bantay',
-    species: 'Visayan Spotted Deer',
-    speciesType: 'Mammal · Cervid',
-    gender: 'Male',
-    enclosureId: 'ENC-01',
-    status: 'Healthy',
-    image: 'https://images.unsplash.com/photo-1484406566174-9da000fda645?auto=format&fit=crop&w=160&q=80',
-  },
-  {
-    id: 'ANM-101',
-    name: 'Sari',
-    species: 'Palawan Peacock-Pheasant',
-    speciesType: 'Avian · Galliform',
-    gender: 'Female',
-    enclosureId: 'ENC-11',
-    status: 'Quarantine',
-    image: 'https://images.unsplash.com/photo-1552728089-57bdde30beb3?auto=format&fit=crop&w=160&q=80',
-  },
-  {
-    id: 'ANM-104',
-    name: 'Tala',
-    species: 'Philippine Tarsier',
-    speciesType: 'Mammal · Primate',
-    gender: 'Female',
-    enclosureId: 'ENC-04',
-    status: 'Under Treatment',
-    image: 'https://images.unsplash.com/photo-1540573133985-87b6da6d54a9?auto=format&fit=crop&w=160&q=80',
-  },
-  {
-    id: 'ANM-108',
-    name: 'Rajah',
-    species: 'Clouded Monitor Lizard',
-    speciesType: 'Reptile · Varanid',
-    gender: 'Male',
-    enclosureId: null,
-    status: 'Injured',
-    image: 'https://images.unsplash.com/photo-1504450874802-0ba2bcd9b5ae?auto=format&fit=crop&w=160&q=80',
-  },
-  {
-    id: 'ANM-112',
-    name: 'Maya',
-    species: 'Brahminy Kite',
-    speciesType: 'Avian · Raptor',
-    gender: 'Female',
-    enclosureId: 'ENC-02',
-    status: 'Healthy',
-    image: 'https://images.unsplash.com/photo-1444464666168-49d633b86797?auto=format&fit=crop&w=160&q=80',
-  },
-]
+import {
+  api,
+  type AnimalRecord,
+  type AnimalStatus,
+  type AnimalGender,
+  type EnclosureRecord,
+} from '../../lib/api'
+import { generateAnimalId } from '../../lib/idGenerator'
 
 const STATUS_OPTIONS: AnimalStatus[] = [
   'Healthy',
@@ -114,6 +33,19 @@ const STATUS_OPTIONS: AnimalStatus[] = [
   'Under Treatment',
   'Quarantine',
 ]
+
+const DEFAULT_SPECIES = ['Bearded Dragon', 'Ball Python']
+
+function loadStoredSpecies(): string[] {
+  try {
+    const raw = localStorage.getItem('feronia_custom_species')
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) return parsed
+    }
+  } catch {}
+  return []
+}
 
 const statusStyles: Record<AnimalStatus, { badge: string; dot: string }> = {
   Healthy: {
@@ -160,7 +92,11 @@ function AnimalAvatar({ src, name }: { src: string; name: string }) {
 }
 
 export default function Animals() {
-  const [animals, setAnimals] = useState<AnimalRecord[]>(initialAnimals)
+  const [animals, setAnimals] = useState<AnimalRecord[]>([])
+  const [enclosures, setEnclosures] = useState<EnclosureRecord[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
   const [searchQuery, setSearchQuery] = useState('')
   const [speciesFilter, setSpeciesFilter] = useState('All')
   const [genderFilter, setGenderFilter] = useState('All')
@@ -169,13 +105,102 @@ export default function Animals() {
   const [isAddOpen, setIsAddOpen] = useState(false)
 
   // Add New Animal form state
+  const [customSpecies, setCustomSpecies] = useState<string[]>(loadStoredSpecies)
+  const [selectedSpeciesOption, setSelectedSpeciesOption] = useState<string>('Bearded Dragon')
+  const [otherSpeciesInput, setOtherSpeciesInput] = useState<string>('')
+  const [formCustomId, setFormCustomId] = useState('')
+  const [idManuallyEdited, setIdManuallyEdited] = useState(false)
   const [formName, setFormName] = useState('')
-  const [formSpecies, setFormSpecies] = useState('')
-  const [formSpeciesType, setFormSpeciesType] = useState('')
+  const [formMorph, setFormMorph] = useState('')
   const [formGender, setFormGender] = useState<AnimalGender>('Male')
+  const [formWeight, setFormWeight] = useState('')
+  const [formHeight, setFormHeight] = useState('')
   const [formEnclosureId, setFormEnclosureId] = useState('')
   const [formStatus, setFormStatus] = useState<AnimalStatus>('Healthy')
-  const [formImage, setFormImage] = useState('')
+  const [photoPreview, setPhotoPreview] = useState('')
+  const [photoFile, setPhotoFile] = useState<{
+    name: string
+    base64: string
+    type: string
+  } | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+
+  const fetchData = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [animalsData, enclosuresData] = await Promise.all([
+        api.getAnimals(),
+        api.getEnclosures(),
+      ])
+      setAnimals(animalsData)
+      setEnclosures(enclosuresData)
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to load records from database.',
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchData()
+  }, [])
+
+  // All combined species options for the dropdown
+  const speciesDropdownOptions = useMemo(() => {
+    const set = new Set<string>([
+      ...DEFAULT_SPECIES,
+      ...customSpecies,
+      ...animals.map((a) => a.species),
+      ...enclosures.map((e) => e.species),
+    ])
+    const list = Array.from(set).filter(Boolean)
+    list.sort((a, b) => a.localeCompare(b))
+    return list
+  }, [customSpecies, animals, enclosures])
+
+  // Effective species name used for animal ID, enclosure matching, and saving
+  const effectiveSpecies = useMemo(() => {
+    if (selectedSpeciesOption === 'Others') {
+      return otherSpeciesInput.trim()
+    }
+    return selectedSpeciesOption.trim()
+  }, [selectedSpeciesOption, otherSpeciesInput])
+
+  // Auto-generate Unique ID whenever species changes (unless manually overridden)
+  useEffect(() => {
+    if (idManuallyEdited) return
+    const generated = generateAnimalId(effectiveSpecies, animals)
+    setFormCustomId(generated)
+  }, [effectiveSpecies, animals, idManuallyEdited])
+
+  // Clear selected enclosure if species changes and enclosure no longer matches
+  useEffect(() => {
+    if (!formEnclosureId) return
+    const match = enclosures.find((e) => e.id === formEnclosureId)
+    if (
+      !match ||
+      match.species.trim().toLowerCase() !== effectiveSpecies.toLowerCase()
+    ) {
+      setFormEnclosureId('')
+    }
+  }, [effectiveSpecies, enclosures, formEnclosureId])
+
+  // Enclosures available for the exact selected species
+  const availableEnclosuresForSpecies = useMemo(() => {
+    const target = effectiveSpecies.toLowerCase()
+    if (!target) return []
+    return enclosures.filter((enc) => {
+      const matchesSpecies = enc.species.trim().toLowerCase() === target
+      const hasSpace = (enc.occupied ?? 0) < enc.capacity
+      return matchesSpecies && hasSpace
+    })
+  }, [enclosures, effectiveSpecies])
 
   const activeAnimals = useMemo(
     () => animals.filter((a) => !a.archived),
@@ -208,8 +233,9 @@ export default function Animals() {
           animal.name.toLowerCase().includes(q) ||
           animal.id.toLowerCase().includes(q) ||
           animal.species.toLowerCase().includes(q) ||
-          animal.speciesType.toLowerCase().includes(q) ||
-          (animal.enclosureId && animal.enclosureId.toLowerCase().includes(q))
+          animal.species_type.toLowerCase().includes(q) ||
+          (animal.morph && animal.morph.toLowerCase().includes(q)) ||
+          (animal.enclosure_id && animal.enclosure_id.toLowerCase().includes(q))
         if (!matchesSearch) return false
       }
 
@@ -221,10 +247,17 @@ export default function Animals() {
     })
   }, [animals, showArchived, searchQuery, speciesFilter, genderFilter, statusFilter])
 
-  const toggleArchive = (id: string) => {
-    setAnimals((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, archived: !a.archived } : a)),
-    )
+  const toggleArchive = async (animal: AnimalRecord) => {
+    try {
+      const updated = await api.toggleAnimalArchive(animal.id, !animal.archived)
+      setAnimals((prev) =>
+        prev.map((a) => (a.id === animal.id ? updated : a)),
+      )
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Failed to update archive state.',
+      )
+    }
   }
 
   const resetFilters = () => {
@@ -240,33 +273,103 @@ export default function Animals() {
     genderFilter !== 'All' ||
     statusFilter !== 'All'
 
-  const handleAddAnimal = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!formName.trim() || !formSpecies.trim()) return
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
 
-    const nextNum = 113 + animals.length
-    const newRecord: AnimalRecord = {
-      id: `ANM-${nextNum}`,
-      name: formName.trim(),
-      species: formSpecies.trim(),
-      speciesType: formSpeciesType.trim() || 'Wildlife · General',
-      gender: formGender,
-      enclosureId: formEnclosureId.trim() ? formEnclosureId.trim().toUpperCase() : null,
-      status: formStatus,
-      image: formImage.trim(),
-      archived: false,
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = reader.result as string
+      setPhotoPreview(result)
+      setPhotoFile({
+        name: file.name,
+        base64: result,
+        type: file.type || 'image/jpeg',
+      })
     }
+    reader.readAsDataURL(file)
+  }
 
-    setAnimals((prev) => [newRecord, ...prev])
+  const resetForm = () => {
+    setSelectedSpeciesOption(speciesDropdownOptions[0] || 'Bearded Dragon')
+    setOtherSpeciesInput('')
+    setFormCustomId('')
+    setIdManuallyEdited(false)
     setFormName('')
-    setFormSpecies('')
-    setFormSpeciesType('')
+    setFormMorph('')
     setFormGender('Male')
+    setFormWeight('')
+    setFormHeight('')
     setFormEnclosureId('')
     setFormStatus('Healthy')
-    setFormImage('')
-    setIsAddOpen(false)
-    setShowArchived(false)
+    setPhotoPreview('')
+    setPhotoFile(null)
+    setSubmitError(null)
+  }
+
+  const handleAddAnimal = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const targetSpecies = effectiveSpecies
+    if (!formName.trim() || !targetSpecies || !formCustomId.trim()) {
+      setSubmitError('Please provide a name, valid specie, and unique ID.')
+      return
+    }
+
+    setSubmitting(true)
+    setSubmitError(null)
+
+    try {
+      // If "Others" was chosen and a new specie was provided, save it to the dropdown and localStorage!
+      if (selectedSpeciesOption === 'Others' && otherSpeciesInput.trim()) {
+        const newSpec = otherSpeciesInput.trim()
+        if (!customSpecies.includes(newSpec)) {
+          const updated = [...customSpecies, newSpec]
+          setCustomSpecies(updated)
+          try {
+            localStorage.setItem('feronia_custom_species', JSON.stringify(updated))
+          } catch {}
+        }
+        setSelectedSpeciesOption(newSpec)
+        setOtherSpeciesInput('')
+      }
+
+      let uploadedImageUrl = ''
+      if (photoFile) {
+        const res = await api.uploadPhoto(
+          photoFile.name,
+          photoFile.base64,
+          photoFile.type,
+        )
+        uploadedImageUrl = res.url
+      }
+
+      const created = await api.createAnimal({
+        id: formCustomId.trim().toUpperCase(),
+        name: formName.trim(),
+        species: targetSpecies,
+        species_type: 'Wildlife',
+        morph: formMorph.trim(),
+        gender: formGender,
+        weight: formWeight.trim(),
+        height: formHeight.trim(),
+        enclosure_id: formEnclosureId || null,
+        status: formStatus,
+        image_url: uploadedImageUrl,
+      })
+
+      setAnimals((prev) => [created, ...prev])
+      // Refresh enclosures to reflect updated occupancy count
+      api.getEnclosures().then(setEnclosures).catch(() => {})
+      resetForm()
+      setIsAddOpen(false)
+      setShowArchived(false)
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : 'Failed to save animal record.',
+      )
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -283,6 +386,16 @@ export default function Animals() {
         </div>
 
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={fetchData}
+            disabled={loading}
+            title="Refresh from database"
+            className="p-2.5 rounded-xl border border-stone-200 bg-white text-stone-600 hover:bg-stone-50 disabled:opacity-50 transition-colors"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+
           <button
             type="button"
             onClick={() => setShowArchived((prev) => !prev)}
@@ -307,7 +420,10 @@ export default function Animals() {
 
           <button
             type="button"
-            onClick={() => setIsAddOpen(true)}
+            onClick={() => {
+              resetForm()
+              setIsAddOpen(true)
+            }}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-green-950 text-white text-sm font-semibold hover:bg-green-900 active:scale-[0.99] transition-all"
           >
             <Plus className="w-4 h-4" />
@@ -315,6 +431,24 @@ export default function Animals() {
           </button>
         </div>
       </div>
+
+      {/* Database connection error banner */}
+      {error && (
+        <div className="mb-6 p-4 rounded-2xl border border-amber-200 bg-amber-50 flex items-start gap-3 text-sm text-amber-900">
+          <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="font-semibold">Database connection notice</p>
+            <p className="text-amber-800/90 mt-0.5">{error}</p>
+          </div>
+          <button
+            type="button"
+            onClick={fetchData}
+            className="px-3 py-1 rounded-lg bg-amber-900/10 hover:bg-amber-900/20 text-xs font-semibold"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* KPI Summary Strip */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8" aria-label="Animal census metrics">
@@ -336,7 +470,7 @@ export default function Animals() {
             </span>
           </div>
           <p className="text-xs text-stone-500 mt-1.5">
-            {activeAnimals.filter((a) => !a.enclosureId).length} unassigned to enclosure
+            {activeAnimals.filter((a) => !a.enclosure_id).length} unassigned to enclosure
           </p>
         </div>
 
@@ -405,21 +539,18 @@ export default function Animals() {
       <section className="bg-white rounded-2xl border border-stone-200/80 overflow-hidden">
         {/* Toolbar: Search + Category Dropdowns */}
         <div className="p-5 border-b border-stone-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          {/* Search Engine */}
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by ID, name, species, or enclosure..."
+              placeholder="Search by ID, name, species, morph, or enclosure..."
               className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stone-50/70 border border-stone-200 text-sm text-stone-900 placeholder-stone-400 focus:bg-white focus:outline-none focus:border-green-900 transition-colors"
             />
           </div>
 
-          {/* Categories Dropdowns */}
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* Species Dropdown */}
             <div className="relative">
               <select
                 aria-label="Filter by species"
@@ -437,7 +568,6 @@ export default function Animals() {
               <ChevronDown className="w-4 h-4 text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
-            {/* Gender Dropdown */}
             <div className="relative">
               <select
                 aria-label="Filter by gender"
@@ -448,11 +578,11 @@ export default function Animals() {
                 <option value="All">Gender: All</option>
                 <option value="Male">Male</option>
                 <option value="Female">Female</option>
+                <option value="Unknown">Unknown</option>
               </select>
               <ChevronDown className="w-4 h-4 text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
-            {/* Status Dropdown */}
             <div className="relative">
               <select
                 aria-label="Filter by status"
@@ -488,33 +618,38 @@ export default function Animals() {
             <thead>
               <tr className="border-b border-stone-100 text-[11px] font-semibold uppercase tracking-wider text-stone-400 bg-stone-50/50">
                 <th className="py-3.5 px-6">Animal</th>
-                <th className="py-3.5 px-4">Species Type</th>
+                <th className="py-3.5 px-4">Species & Morph</th>
+                <th className="py-3.5 px-4">Measurements</th>
                 <th className="py-3.5 px-4">Enclosure</th>
                 <th className="py-3.5 px-4">Status</th>
                 <th className="py-3.5 px-6 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 text-sm">
-              {filteredAnimals.length === 0 ? (
+              {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-12 px-6 text-center text-stone-400">
+                  <td colSpan={6} className="py-12 px-6 text-center text-stone-400">
+                    <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-stone-400" />
+                    Loading animal records from Supabase...
+                  </td>
+                </tr>
+              ) : filteredAnimals.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-12 px-6 text-center text-stone-400">
                     {showArchived
                       ? 'No archived animal records match your filters.'
-                      : 'No active animal records match your filters.'}
+                      : 'No animal records found. Click "Add New Animal" to create one.'}
                   </td>
                 </tr>
               ) : (
                 filteredAnimals.map((animal) => {
-                  const style = statusStyles[animal.status]
+                  const style = statusStyles[animal.status] || statusStyles.Healthy
                   return (
-                    <tr
-                      key={animal.id}
-                      className="hover:bg-stone-50/70 transition-colors"
-                    >
+                    <tr key={animal.id} className="hover:bg-stone-50/70 transition-colors">
                       {/* Image, Unique ID, Name */}
                       <td className="py-3.5 px-6">
                         <div className="flex items-center gap-3.5">
-                          <AnimalAvatar src={animal.image} name={animal.name} />
+                          <AnimalAvatar src={animal.image_url} name={animal.name} />
                           <div>
                             <div className="flex items-center gap-2">
                               <span className="font-semibold text-stone-900">
@@ -531,22 +666,35 @@ export default function Animals() {
                         </div>
                       </td>
 
-                      {/* Species & Species Type */}
+                      {/* Species, Species Type & Morph */}
                       <td className="py-3.5 px-4">
                         <span className="font-medium text-stone-900 block">
                           {animal.species}
                         </span>
                         <span className="text-xs text-stone-500">
-                          {animal.speciesType}
+                          {animal.species_type}
+                          {animal.morph ? ` · ${animal.morph}` : ''}
                         </span>
+                      </td>
+
+                      {/* Weight & Height */}
+                      <td className="py-3.5 px-4 text-xs text-stone-600 tabular-nums">
+                        {animal.weight || animal.height ? (
+                          <div className="space-y-0.5">
+                            {animal.weight && <span className="block">Wt: {animal.weight}</span>}
+                            {animal.height && <span className="block">Ht: {animal.height}</span>}
+                          </div>
+                        ) : (
+                          <span className="text-stone-400">—</span>
+                        )}
                       </td>
 
                       {/* Enclosure ID & Assignment state */}
                       <td className="py-3.5 px-4">
-                        {animal.enclosureId ? (
+                        {animal.enclosure_id ? (
                           <div className="flex items-center gap-2">
                             <span className="font-mono text-xs font-semibold text-stone-800 bg-stone-100 px-2 py-0.5 rounded-md">
-                              {animal.enclosureId}
+                              {animal.enclosure_id}
                             </span>
                             <span className="text-xs font-medium text-emerald-700">
                               Assigned
@@ -573,8 +721,7 @@ export default function Animals() {
                       <td className="py-3.5 px-6 text-right">
                         <button
                           type="button"
-                          onClick={() => toggleArchive(animal.id)}
-                          title={animal.archived ? 'Restore record' : 'Archive record'}
+                          onClick={() => toggleArchive(animal)}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition-colors"
                         >
                           {animal.archived ? (
@@ -604,25 +751,25 @@ export default function Animals() {
             Showing {filteredAnimals.length} {showArchived ? 'archived' : 'active'} record
             {filteredAnimals.length === 1 ? '' : 's'}
           </span>
-          <span>FERONIA Wildlife Registry</span>
+          <span>Connected to Supabase</span>
         </div>
       </section>
 
       {/* Add New Animal Modal */}
       {isAddOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div
             className="fixed inset-0 bg-stone-950/35 backdrop-blur-[1px]"
             onClick={() => setIsAddOpen(false)}
           />
-          <div className="relative z-10 w-full max-w-lg bg-white rounded-2xl border border-stone-200 shadow-xl overflow-hidden">
+          <div className="relative z-10 w-full max-w-2xl bg-white rounded-2xl border border-stone-200 shadow-xl overflow-hidden my-8">
             <div className="px-6 py-4 border-b border-stone-100 flex items-center justify-between">
               <div>
                 <h2 className="font-sora text-lg font-bold text-stone-900">
-                  Add New Animal
+                  Add Animal Record
                 </h2>
                 <p className="text-xs text-stone-500">
-                  Register a new wildlife specimen into the facility census.
+                  Unique ID is auto-generated from the species initials (collision-safe).
                 </p>
               </div>
               <button
@@ -635,7 +782,106 @@ export default function Animals() {
               </button>
             </div>
 
-            <form onSubmit={handleAddAnimal} className="p-6 space-y-4">
+            <form onSubmit={handleAddAnimal} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+              {submitError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium">
+                  {submitError}
+                </div>
+              )}
+
+              {/* Photo Upload + Unique ID row */}
+              <div className="flex flex-col sm:flex-row gap-5 items-start">
+                {/* Photo Upload */}
+                <label className="group relative w-28 h-28 rounded-2xl border-2 border-dashed border-stone-300 hover:border-green-900 bg-stone-50 flex flex-col items-center justify-center cursor-pointer overflow-hidden shrink-0 transition-colors">
+                  {photoPreview ? (
+                    <img
+                      src={photoPreview}
+                      alt="Preview"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <>
+                      <Upload className="w-5 h-5 text-stone-400 group-hover:text-green-900 mb-1" />
+                      <span className="text-[11px] font-medium text-stone-500 text-center px-2">
+                        Upload Photo
+                      </span>
+                    </>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoChange}
+                    className="sr-only"
+                  />
+                </label>
+
+                <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Single Specie dropdown */}
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
+                      Specie *
+                    </label>
+                    <select
+                      value={selectedSpeciesOption}
+                      onChange={(e) => {
+                        const val = e.target.value
+                        setSelectedSpeciesOption(val)
+                        if (val !== 'Others') {
+                          setOtherSpeciesInput('')
+                        }
+                      }}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:border-green-900"
+                    >
+                      {speciesDropdownOptions.map((sp) => (
+                        <option key={sp} value={sp}>
+                          {sp}
+                        </option>
+                      ))}
+                      <option value="Others">Others (Enter new specie)...</option>
+                    </select>
+
+                    {selectedSpeciesOption === 'Others' && (
+                      <div className="mt-2.5">
+                        <input
+                          type="text"
+                          required
+                          autoFocus
+                          value={otherSpeciesInput}
+                          onChange={(e) => setOtherSpeciesInput(e.target.value)}
+                          placeholder="Type new specie name..."
+                          className="w-full px-3.5 py-2 rounded-xl border border-stone-200 bg-stone-50/70 text-sm focus:bg-white focus:outline-none focus:border-green-900"
+                        />
+                        <p className="text-[11px] text-stone-400 mt-1">
+                          This new specie will be saved to the dropdown list.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Unique ID (Auto-generated from species initials) */}
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
+                      Unique ID *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={formCustomId}
+                      onChange={(e) => {
+                        setIdManuallyEdited(true)
+                        setFormCustomId(e.target.value.toUpperCase())
+                      }}
+                      placeholder="e.g. BD-001"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50 font-mono text-sm font-semibold text-stone-900 focus:bg-white focus:outline-none focus:border-green-900"
+                    />
+                    <p className="text-[11px] text-stone-400 mt-1">
+                      Auto-generated from specie initials (e.g. BD)
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Name & Morph */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
@@ -646,13 +892,29 @@ export default function Animals() {
                     required
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
-                    placeholder="e.g. Kalaw"
+                    placeholder="e.g. Draco"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-green-900"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
-                    Gender
+                    Morph
+                  </label>
+                  <input
+                    type="text"
+                    value={formMorph}
+                    onChange={(e) => setFormMorph(e.target.value)}
+                    placeholder="e.g. Hypo Zero / Normal"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-green-900"
+                  />
+                </div>
+              </div>
+
+              {/* Gender & Assign Enclosure */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
+                    Gender *
                   </label>
                   <select
                     value={formGender}
@@ -661,83 +923,87 @@ export default function Animals() {
                   >
                     <option value="Male">Male</option>
                     <option value="Female">Female</option>
+                    <option value="Unknown">Unknown</option>
                   </select>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
-                    Species *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formSpecies}
-                    onChange={(e) => setFormSpecies(e.target.value)}
-                    placeholder="e.g. Rufous Hornbill"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-green-900"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
-                    Species Type
-                  </label>
-                  <input
-                    type="text"
-                    value={formSpeciesType}
-                    onChange={(e) => setFormSpeciesType(e.target.value)}
-                    placeholder="e.g. Avian · Bucerotidae"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-green-900"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
-                    Enclosure ID
-                  </label>
-                  <input
-                    type="text"
-                    value={formEnclosureId}
-                    onChange={(e) => setFormEnclosureId(e.target.value)}
-                    placeholder="Leave blank if unassigned"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-green-900"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
-                    Status
+                    Assign Enclosure
                   </label>
                   <select
-                    value={formStatus}
-                    onChange={(e) => setFormStatus(e.target.value as AnimalStatus)}
+                    value={formEnclosureId}
+                    onChange={(e) => setFormEnclosureId(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:border-green-900"
                   >
-                    {STATUS_OPTIONS.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
+                    <option value="">Not Assigned</option>
+                    {availableEnclosuresForSpecies.map((enc) => (
+                      <option key={enc.id} value={enc.id}>
+                        {enc.id} · {enc.name} ({enc.occupied ?? 0}/{enc.capacity})
                       </option>
                     ))}
                   </select>
+                  {effectiveSpecies && availableEnclosuresForSpecies.length === 0 && (
+                    <p className="text-[11px] text-amber-700 mt-1.5">
+                      No available enclosures for "{effectiveSpecies}".{' '}
+                      <Link
+                        to="/admin/enclosure"
+                        className="underline font-semibold hover:text-amber-900"
+                      >
+                        Create one in Enclosures
+                      </Link>
+                    </p>
+                  )}
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
-                  Image URL (Optional)
-                </label>
-                <input
-                  type="url"
-                  value={formImage}
-                  onChange={(e) => setFormImage(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-green-900"
-                />
+              {/* Weight & Height */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
+                    Weight
+                  </label>
+                  <input
+                    type="text"
+                    value={formWeight}
+                    onChange={(e) => setFormWeight(e.target.value)}
+                    placeholder="e.g. 420 g"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-green-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
+                    Height / Length
+                  </label>
+                  <input
+                    type="text"
+                    value={formHeight}
+                    onChange={(e) => setFormHeight(e.target.value)}
+                    placeholder="e.g. 45 cm"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-green-900"
+                  />
+                </div>
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-3">
+              {/* Health Status */}
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
+                  Health Status
+                </label>
+                <select
+                  value={formStatus}
+                  onChange={(e) => setFormStatus(e.target.value as AnimalStatus)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:border-green-900"
+                >
+                  {STATUS_OPTIONS.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-3 border-t border-stone-100">
                 <button
                   type="button"
                   onClick={() => setIsAddOpen(false)}
@@ -747,9 +1013,11 @@ export default function Animals() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-green-950 text-white text-sm font-semibold hover:bg-green-900"
+                  disabled={submitting}
+                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-green-950 text-white text-sm font-semibold hover:bg-green-900 disabled:opacity-60"
                 >
-                  Save Record
+                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{submitting ? 'Saving...' : 'Save Animal Record'}</span>
                 </button>
               </div>
             </form>
