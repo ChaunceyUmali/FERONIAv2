@@ -85,18 +85,6 @@ create policy "Allow all access to animals"
   using (true)
   with check (true);
 
-drop policy if exists "Allow all access to inventory" on public.inventory;
-create policy "Allow all access to inventory"
-  on public.inventory for all
-  using (true)
-  with check (true);
-
-drop policy if exists "Allow all access to users" on public.users;
-create policy "Allow all access to users"
-  on public.users for all
-  using (true)
-  with check (true);
-
 -- 4. Storage Bucket for Animal Photos
 insert into storage.buckets (id, name, public)
 values ('animal-photos', 'animal-photos', true)
