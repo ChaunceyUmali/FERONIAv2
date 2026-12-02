@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   X,
+  ClipboardCheck,
 } from 'lucide-react'
 
 export interface NavItem {
@@ -22,6 +23,7 @@ export interface NavItem {
 const adminNavItems: NavItem[] = [
   { label: 'Dashboard', to: '/admin/dashboard', icon: <LayoutDashboard className="w-[18px] h-[18px]" /> },
   { label: 'Animals', to: '/admin/animals', icon: <PawPrint className="w-[18px] h-[18px]" /> },
+  { label: 'Approval Request', to: '/admin/approval-requests', icon: <ClipboardCheck className="w-[18px] h-[18px]" /> },
   { label: 'Enclosure', to: '/admin/enclosure', icon: <Trees className="w-[18px] h-[18px]" /> },
   { label: 'Inventory', to: '/admin/inventory', icon: <Package className="w-[18px] h-[18px]" /> },
   { label: 'Breeding', to: '/admin/breeding', icon: <Dna className="w-[18px] h-[18px]" /> },
@@ -77,16 +79,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               key={to}
               to={to}
               onClick={() => setMobileOpen(false)}
-              className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-150 ${
-                isActive
-                  ? 'bg-green-950 text-white shadow-xs'
-                  : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
-              }`}
+              className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-150 ${isActive
+                ? 'bg-green-950 text-white shadow-xs'
+                : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+                }`}
             >
               <span
-                className={`transition-colors ${
-                  isActive ? 'text-emerald-300' : 'text-stone-400 group-hover:text-stone-700'
-                }`}
+                className={`transition-colors ${isActive ? 'text-emerald-300' : 'text-stone-400 group-hover:text-stone-700'
+                  }`}
               >
                 {icon}
               </span>
