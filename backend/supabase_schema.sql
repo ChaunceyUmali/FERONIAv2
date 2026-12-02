@@ -61,17 +61,32 @@ create table if not exists public.users (
   created_at timestamptz not null default now()
 );
 
--- 5. Grant table permissions & configure RLS policies
+-- 5. Veterinary Checkup Approval Requests Table
+create table if not exists public.checkup_requests (
+  id text primary key,                           -- e.g. REQ-001
+  veterinarian_id text not null references public.users(user_id) on delete cascade,
+  veterinarian_name text not null,
+  scheduled_date date not null,
+  animal_ids jsonb not null default '[]'::jsonb,
+  animals_summary jsonb not null default '[]'::jsonb,
+  notes text not null default '',
+  status text not null default 'Pending',        -- Pending, Approved, Completed, Declined
+  created_at timestamptz not null default now()
+);
+
+-- 6. Grant table permissions & configure RLS policies
 grant usage on schema public to anon, authenticated, service_role;
 grant all on table public.enclosures to anon, authenticated, service_role;
 grant all on table public.animals to anon, authenticated, service_role;
 grant all on table public.inventory to anon, authenticated, service_role;
 grant all on table public.users to anon, authenticated, service_role;
+grant all on table public.checkup_requests to anon, authenticated, service_role;
 
 alter table public.enclosures enable row level security;
 alter table public.animals enable row level security;
 alter table public.inventory enable row level security;
 alter table public.users enable row level security;
+alter table public.checkup_requests enable row level security;
 
 drop policy if exists "Allow all access to enclosures" on public.enclosures;
 create policy "Allow all access to enclosures"
@@ -84,6 +99,19 @@ create policy "Allow all access to animals"
   on public.animals for all
   using (true)
   with check (true);
+
+drop policy if exists "Allow all access to users" on public.users;
+create policy "Allow all access to users"
+  on public.users for all
+  using (true)
+  with check (true);
+
+drop policy if exists "Allow all access to checkup_requests" on public.checkup_requests;
+create policy "Allow all access to checkup_requests"
+  on public.checkup_requests for all
+  using (true)
+  with check (true);
+
 
 -- 4. Storage Bucket for Animal Photos
 insert into storage.buckets (id, name, public)
