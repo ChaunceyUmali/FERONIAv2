@@ -34,29 +34,80 @@ create table if not exists public.animals (
   created_at timestamptz not null default now()
 );
 
--- 3. Disable RLS for initial development (or add authenticated policies for production)
+-- 3. Inventory Table
+create table if not exists public.inventory (
+  id text primary key,                           -- e.g. INV-001
+  item_name text not null,
+  category text not null,                        -- e.g. Feed & Nutrition, Veterinary Medicine
+  quantity numeric not null default 0 check (quantity >= 0),
+  unit text not null default 'pcs',              -- e.g. kg, bottles, pcs
+  reorder_level numeric not null default 0 check (reorder_level >= 0),
+  status text not null default 'Available',      -- Available, Low Stock, Out of Stock, Reserved
+  archived boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+-- 4. Users Table (Keepers, Veterinarians, Admins)
+create table if not exists public.users (
+  user_id text primary key,                      -- e.g. KPR-001, VET-001
+  first_name text not null,
+  last_name text not null,
+  email text not null unique,
+  password text not null,                        -- hashed temporary or user-updated password
+  role text not null check (role in ('Keeper', 'Veterinarian', 'Admin')),
+  contact_number text not null default '',
+  status text not null default 'Active',         -- Active, Inactive, Suspended
+  must_change_password boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- 5. Grant table permissions & configure RLS policies
+grant usage on schema public to anon, authenticated, service_role;
+grant all on table public.enclosures to anon, authenticated, service_role;
+grant all on table public.animals to anon, authenticated, service_role;
+grant all on table public.inventory to anon, authenticated, service_role;
+grant all on table public.users to anon, authenticated, service_role;
+
 alter table public.enclosures enable row level security;
 alter table public.animals enable row level security;
+alter table public.inventory enable row level security;
+alter table public.users enable row level security;
 
+drop policy if exists "Allow all access to enclosures" on public.enclosures;
 create policy "Allow all access to enclosures"
   on public.enclosures for all
   using (true)
   with check (true);
 
+drop policy if exists "Allow all access to animals" on public.animals;
 create policy "Allow all access to animals"
   on public.animals for all
   using (true)
   with check (true);
 
--- 4. Storage Bucket for Animal Photos
+drop policy if exists "Allow all access to inventory" on public.inventory;
+create policy "Allow all access to inventory"
+  on public.inventory for all
+  using (true)
+  with check (true);
+
+drop policy if exists "Allow all access to users" on public.users;
+create policy "Allow all access to users"
+  on public.users for all
+  using (true)
+  with check (true);
+
+-- 6. Storage Bucket for Animal Photos
 insert into storage.buckets (id, name, public)
 values ('animal-photos', 'animal-photos', true)
 on conflict (id) do nothing;
 
+drop policy if exists "Public read access for animal-photos" on storage.objects;
 create policy "Public read access for animal-photos"
   on storage.objects for select
   using (bucket_id = 'animal-photos');
 
+drop policy if exists "Allow uploads to animal-photos" on storage.objects;
 create policy "Allow uploads to animal-photos"
   on storage.objects for insert
   with check (bucket_id = 'animal-photos');

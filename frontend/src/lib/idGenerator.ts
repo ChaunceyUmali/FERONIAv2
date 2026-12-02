@@ -133,3 +133,45 @@ export function generateEnclosureId(
   const nextNum = (matchingSeqs.length > 0 ? Math.max(...matchingSeqs) : 0) + 1
   return `${prefix}${String(nextNum).padStart(3, '0')}`
 }
+
+/**
+ * Generates the next sequential inventory ID, e.g. "INV-001", "INV-002".
+ */
+export function generateInventoryId(
+  existingItems: Array<{ id: string }>,
+): string {
+  const prefix = 'INV-'
+  const matchingSeqs = existingItems
+    .filter((item) => item.id.startsWith(prefix))
+    .map((item) => {
+      const parts = item.id.split('-')
+      const num = parseInt(parts[parts.length - 1], 10)
+      return Number.isNaN(num) ? 0 : num
+    })
+
+  const nextNum = (matchingSeqs.length > 0 ? Math.max(...matchingSeqs) : 0) + 1
+  return `${prefix}${String(nextNum).padStart(3, '0')}`
+}
+
+/**
+ * Generates the next user ID based on role:
+ * Keeper -> KPR-001, Veterinarian -> VET-001, Admin -> ADM-001
+ */
+export function generateUserId(
+  role: 'Keeper' | 'Veterinarian' | 'Admin',
+  existingUsers: Array<{ user_id: string }>,
+): string {
+  const prefix =
+    role === 'Veterinarian' ? 'VET-' : role === 'Admin' ? 'ADM-' : 'KPR-'
+
+  const matchingSeqs = existingUsers
+    .filter((u) => u.user_id.startsWith(prefix))
+    .map((u) => {
+      const parts = u.user_id.split('-')
+      const num = parseInt(parts[parts.length - 1], 10)
+      return Number.isNaN(num) ? 0 : num
+    })
+
+  const nextNum = (matchingSeqs.length > 0 ? Math.max(...matchingSeqs) : 0) + 1
+  return `${prefix}${String(nextNum).padStart(3, '0')}`
+}
