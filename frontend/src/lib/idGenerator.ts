@@ -175,3 +175,22 @@ export function generateUserId(
   const nextNum = (matchingSeqs.length > 0 ? Math.max(...matchingSeqs) : 0) + 1
   return `${prefix}${String(nextNum).padStart(3, '0')}`
 }
+
+/**
+ * Generates the next checkup request ID, e.g. "REQ-001", "REQ-002".
+ */
+export function generateCheckupRequestId(
+  existingRequests: Array<{ id: string }>,
+): string {
+  const prefix = 'REQ-'
+  const matchingSeqs = existingRequests
+    .filter((r) => r.id.startsWith(prefix))
+    .map((r) => {
+      const parts = r.id.split('-')
+      const num = parseInt(parts[parts.length - 1], 10)
+      return Number.isNaN(num) ? 0 : num
+    })
+
+  const nextNum = (matchingSeqs.length > 0 ? Math.max(...matchingSeqs) : 0) + 1
+  return `${prefix}${String(nextNum).padStart(3, '0')}`
+}

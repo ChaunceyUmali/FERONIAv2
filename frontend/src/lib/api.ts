@@ -26,36 +26,11 @@ export type UserRole = 'Keeper' | 'Veterinarian' | 'Admin'
 
 export type UserStatus = 'Active' | 'Inactive' | 'Suspended'
 
-export interface UserRecord {
-  user_id: string
-  first_name: string
-  last_name: string
-  email: string
-  role: UserRole
-  contact_number: string
-  status: UserStatus
-  must_change_password?: boolean
-  created_at?: string
-}
-
-export interface CreateUserResponse {
-  user: UserRecord
-  temporaryPassword: string
-  emailSent: boolean
-  emailNote?: string
-}
-
-export interface InventoryRecord {
-  id: string
-  item_name: string
-  category: string
-  quantity: number
-  unit: string
-  reorder_level: number
-  status: InventoryStatus
-  archived: boolean
-  created_at?: string
-}
+export type CheckupRequestStatus =
+  | 'Pending'
+  | 'Approved'
+  | 'Completed'
+  | 'Declined'
 
 export interface AnimalRecord {
   id: string
@@ -87,12 +62,6 @@ export interface EnclosureRecord {
   created_at?: string
 }
 
-export type InventoryStatus =
-  | 'Available'
-  | 'Low Stock'
-  | 'Out of Stock'
-  | 'Reserved'
-
 export interface InventoryRecord {
   id: string
   item_name: string
@@ -104,10 +73,6 @@ export interface InventoryRecord {
   archived: boolean
   created_at?: string
 }
-
-export type UserRole = 'Keeper' | 'Veterinarian' | 'Admin'
-
-export type UserStatus = 'Active' | 'Inactive' | 'Suspended'
 
 export interface UserRecord {
   user_id: string
@@ -126,6 +91,26 @@ export interface CreateUserResponse {
   temporaryPassword: string
   emailSent: boolean
   emailNote?: string
+}
+
+export interface CheckupAnimalSummary {
+  id: string
+  name: string
+  species: string
+  enclosure_id: string | null
+  status: AnimalStatus
+}
+
+export interface CheckupRequestRecord {
+  id: string
+  veterinarian_id: string
+  veterinarian_name: string
+  scheduled_date: string
+  animal_ids: string[]
+  animals_summary: CheckupAnimalSummary[]
+  notes: string
+  status: CheckupRequestStatus
+  created_at?: string
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -233,56 +218,23 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  // Inventory
-  getInventory: () => request<InventoryRecord[]>('/inventory'),
-  createInventoryItem: (payload: Omit<InventoryRecord, 'archived' | 'created_at'>) =>
-    request<InventoryRecord>('/inventory', {
+  // Checkup Approval Requests
+  getCheckupRequests: () => request<CheckupRequestRecord[]>('/checkup-requests'),
+  createCheckupRequest: (
+    payload: Omit<CheckupRequestRecord, 'status' | 'created_at'>,
+  ) =>
+    request<CheckupRequestRecord>('/checkup-requests', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  updateInventoryItem: (
-    id: string,
-    payload: Partial<Omit<InventoryRecord, 'id' | 'archived' | 'created_at'>>,
-  ) =>
-    request<InventoryRecord>(`/inventory/${encodeURIComponent(id)}`, {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-    }),
-  toggleInventoryArchive: (id: string, archived: boolean) =>
-    request<InventoryRecord>(`/inventory/${encodeURIComponent(id)}/archive`, {
-      method: 'PATCH',
-      body: JSON.stringify({ archived }),
-    }),
-
-  // Users
-  getUsers: () => request<UserRecord[]>('/users'),
-  createUser: (payload: {
-    user_id: string
-    first_name: string
-    last_name: string
-    email: string
-    role: UserRole
-    contact_number: string
-  }) =>
-    request<CreateUserResponse>('/users', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  updateUser: (
-    userId: string,
-    payload: Partial<Omit<UserRecord, 'user_id' | 'created_at'>> & {
-      regenerate_temp_password?: boolean
-    },
-  ) =>
-    request<{
-      user: UserRecord
-      temporaryPassword?: string
-      emailSent?: boolean
-      emailNote?: string
-    }>(`/users/${encodeURIComponent(userId)}`, {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-    }),
+  updateCheckupRequestStatus: (id: string, status: CheckupRequestStatus) =>
+    request<CheckupRequestRecord>(
+      `/checkup-requests/${encodeURIComponent(id)}/status`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      },
+    ),
 
   // Photo upload
   uploadPhoto: (fileName: string, base64Data: string, contentType: string) =>
