@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import crypto from "crypto";
+import nodemailer from "nodemailer";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 
 dotenv.config();
@@ -366,61 +367,54 @@ async function sendTemporaryPasswordEmail(params: {
   userId: string;
   temporaryPassword: string;
 }): Promise<{ sent: boolean; note: string }> {
-  const resendKey = process.env.RESEND_API_KEY;
-  const fromEmail = process.env.EMAIL_FROM || "FERONIA <onboarding@resend.dev>";
+  const gmailUser = process.env.GMAIL_USER;
+  const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
 
-  if (!resendKey) {
+  if (!gmailUser || !gmailAppPassword) {
     console.log(
       `[DEV EMAIL] Temporary password for ${params.to} (${params.userId} - ${params.role}): ${params.temporaryPassword}`
     );
     return {
       sent: false,
-      note: "RESEND_API_KEY not set in backend/.env. Temporary password generated and shown below for dev testing.",
+      note: "GMAIL_USER or GMAIL_APP_PASSWORD not set in backend/.env. Temporary password shown below for dev testing.",
     };
   }
 
   try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        "Content-Type": "application/json",
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: gmailUser,
+        pass: gmailAppPassword,
       },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [params.to],
-        subject: `Your FERONIA ${params.role} Account Credentials`,
-        html: `
-          <div style="font-family: Arial, sans-serif; color: #1c1917; line-height: 1.6;">
-            <h2 style="color: #052e16;">Welcome to FERONIA, ${params.firstName} ${params.lastName}</h2>
-            <p>Your <strong>${params.role}</strong> account has been created by the facility administrator.</p>
-            <p>
-              <strong>User ID:</strong> ${params.userId}<br/>
-              <strong>Email:</strong> ${params.to}<br/>
-              <strong>Temporary Password:</strong> <code>${params.temporaryPassword}</code>
-            </p>
-            <p>Please sign in and change your temporary password as soon as possible.</p>
-          </div>
-        `,
-      }),
     });
 
-    if (!response.ok) {
-      const errBody = await response.text();
-      return {
-        sent: false,
-        note: `Email provider returned ${response.status}: ${errBody}`,
-      };
-    }
+    await transporter.sendMail({
+      from: `"FERONIA Wildlife System" <${gmailUser}>`,
+      to: params.to,
+      subject: `Your FERONIA ${params.role} Account Credentials`,
+      html: `
+        <div style="font-family: Arial, sans-serif; color: #1c1917; line-height: 1.6; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e7e5e4; border-radius: 12px;">
+          <h2 style="color: #052e16; margin-top: 0;">Welcome to FERONIA, ${params.firstName} ${params.lastName}</h2>
+          <p>Your <strong>${params.role}</strong> account has been created by the facility administrator.</p>
+          <div style="background: #f5f5f4; padding: 16px; border-radius: 8px; margin: 16px 0;">
+            <p style="margin: 4px 0;"><strong>Username / User ID:</strong> ${params.userId}</p>
+            <p style="margin: 4px 0;"><strong>Email:</strong> ${params.to}</p>
+            <p style="margin: 4px 0;"><strong>Temporary Password:</strong> <code style="background: #ffffff; padding: 2px 6px; border-radius: 4px; font-weight: bold;">${params.temporaryPassword}</code></p>
+          </div>
+          <p style="font-size: 13px; color: #57534e;">Please sign in using these credentials and change your temporary password immediately.</p>
+        </div>
+      `,
+    });
 
     return {
       sent: true,
-      note: `Temporary password sent to ${params.to}.`,
+      note: `Temporary password sent to ${params.to} via Gmail SMTP.`,
     };
   } catch (err) {
     return {
       sent: false,
-      note: err instanceof Error ? err.message : "Failed to send email.",
+      note: err instanceof Error ? err.message : "Failed to send email via Gmail SMTP.",
     };
   }
 }
