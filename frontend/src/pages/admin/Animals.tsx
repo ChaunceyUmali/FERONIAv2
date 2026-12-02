@@ -15,6 +15,8 @@ import {
   RefreshCw,
   AlertCircle,
   Loader2,
+  Pencil,
+  Stethoscope,
 } from 'lucide-react'
 import AdminLayout from '../../components/layout/AdminLayout'
 import {
@@ -27,6 +29,7 @@ import {
 import { generateAnimalId } from '../../lib/idGenerator'
 
 const STATUS_OPTIONS: AnimalStatus[] = [
+  'Needs Checkup',
   'Healthy',
   'Injured',
   'Under Observation',
@@ -48,6 +51,10 @@ function loadStoredSpecies(): string[] {
 }
 
 const statusStyles: Record<AnimalStatus, { badge: string; dot: string }> = {
+  'Needs Checkup': {
+    badge: 'bg-orange-50 text-orange-800 border-orange-200/60',
+    dot: 'bg-orange-500',
+  },
   Healthy: {
     badge: 'bg-emerald-50 text-emerald-800 border-emerald-200/60',
     dot: 'bg-emerald-600',
@@ -103,8 +110,9 @@ export default function Animals() {
   const [statusFilter, setStatusFilter] = useState('All')
   const [showArchived, setShowArchived] = useState(false)
   const [isAddOpen, setIsAddOpen] = useState(false)
+  const [editingAnimal, setEditingAnimal] = useState<AnimalRecord | null>(null)
 
-  // Add New Animal form state
+  // Add / Edit Animal form state
   const [customSpecies, setCustomSpecies] = useState<string[]>(loadStoredSpecies)
   const [selectedSpeciesOption, setSelectedSpeciesOption] = useState<string>('Bearded Dragon')
   const [otherSpeciesInput, setOtherSpeciesInput] = useState<string>('')
@@ -116,7 +124,6 @@ export default function Animals() {
   const [formWeight, setFormWeight] = useState('')
   const [formHeight, setFormHeight] = useState('')
   const [formEnclosureId, setFormEnclosureId] = useState('')
-  const [formStatus, setFormStatus] = useState<AnimalStatus>('Healthy')
   const [photoPreview, setPhotoPreview] = useState('')
   const [photoFile, setPhotoFile] = useState<{
     name: string
@@ -197,10 +204,11 @@ export default function Animals() {
     if (!target) return []
     return enclosures.filter((enc) => {
       const matchesSpecies = enc.species.trim().toLowerCase() === target
+      const isCurrentEnclosure = editingAnimal?.enclosure_id === enc.id
       const hasSpace = (enc.occupied ?? 0) < enc.capacity
-      return matchesSpecies && hasSpace
+      return matchesSpecies && (hasSpace || isCurrentEnclosure)
     })
-  }, [enclosures, effectiveSpecies])
+  }, [enclosures, effectiveSpecies, editingAnimal])
 
   const activeAnimals = useMemo(
     () => animals.filter((a) => !a.archived),
@@ -291,6 +299,7 @@ export default function Animals() {
   }
 
   const resetForm = () => {
+    setEditingAnimal(null)
     setSelectedSpeciesOption(speciesDropdownOptions[0] || 'Bearded Dragon')
     setOtherSpeciesInput('')
     setFormCustomId('')
@@ -301,13 +310,30 @@ export default function Animals() {
     setFormWeight('')
     setFormHeight('')
     setFormEnclosureId('')
-    setFormStatus('Healthy')
     setPhotoPreview('')
     setPhotoFile(null)
     setSubmitError(null)
   }
 
-  const handleAddAnimal = async (e: React.FormEvent) => {
+  const openEditModal = (animal: AnimalRecord) => {
+    setEditingAnimal(animal)
+    setSelectedSpeciesOption(animal.species)
+    setOtherSpeciesInput('')
+    setFormCustomId(animal.id)
+    setIdManuallyEdited(true)
+    setFormName(animal.name)
+    setFormMorph(animal.morph || '')
+    setFormGender(animal.gender)
+    setFormWeight(animal.weight || '')
+    setFormHeight(animal.height || '')
+    setFormEnclosureId(animal.enclosure_id || '')
+    setPhotoPreview(animal.image_url || '')
+    setPhotoFile(null)
+    setSubmitError(null)
+    setIsAddOpen(true)
+  }
+
+  const handleSaveAnimal = async (e: React.FormEvent) => {
     e.preventDefault()
     const targetSpecies = effectiveSpecies
     if (!formName.trim() || !targetSpecies || !formCustomId.trim()) {
@@ -333,7 +359,7 @@ export default function Animals() {
         setOtherSpeciesInput('')
       }
 
-      let uploadedImageUrl = ''
+      let uploadedImageUrl = editingAnimal?.image_url || ''
       if (photoFile) {
         const res = await api.uploadPhoto(
           photoFile.name,
@@ -343,26 +369,43 @@ export default function Animals() {
         uploadedImageUrl = res.url
       }
 
-      const created = await api.createAnimal({
-        id: formCustomId.trim().toUpperCase(),
-        name: formName.trim(),
-        species: targetSpecies,
-        species_type: 'Wildlife',
-        morph: formMorph.trim(),
-        gender: formGender,
-        weight: formWeight.trim(),
-        height: formHeight.trim(),
-        enclosure_id: formEnclosureId || null,
-        status: formStatus,
-        image_url: uploadedImageUrl,
-      })
+      if (editingAnimal) {
+        const updated = await api.updateAnimal(editingAnimal.id, {
+          name: formName.trim(),
+          species: targetSpecies,
+          species_type: editingAnimal.species_type || 'Wildlife',
+          morph: formMorph.trim(),
+          gender: formGender,
+          weight: formWeight.trim(),
+          height: formHeight.trim(),
+          enclosure_id: formEnclosureId || null,
+          image_url: uploadedImageUrl,
+        })
+        setAnimals((prev) =>
+          prev.map((a) => (a.id === updated.id ? updated : a)),
+        )
+      } else {
+        const created = await api.createAnimal({
+          id: formCustomId.trim().toUpperCase(),
+          name: formName.trim(),
+          species: targetSpecies,
+          species_type: 'Wildlife',
+          morph: formMorph.trim(),
+          gender: formGender,
+          weight: formWeight.trim(),
+          height: formHeight.trim(),
+          enclosure_id: formEnclosureId || null,
+          status: 'Needs Checkup',
+          image_url: uploadedImageUrl,
+        })
+        setAnimals((prev) => [created, ...prev])
+        setShowArchived(false)
+      }
 
-      setAnimals((prev) => [created, ...prev])
       // Refresh enclosures to reflect updated occupancy count
       api.getEnclosures().then(setEnclosures).catch(() => {})
       resetForm()
       setIsAddOpen(false)
-      setShowArchived(false)
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : 'Failed to save animal record.',
@@ -717,25 +760,36 @@ export default function Animals() {
                         </span>
                       </td>
 
-                      {/* Archive / Restore */}
+                      {/* Edit & Archive / Restore */}
                       <td className="py-3.5 px-6 text-right">
-                        <button
-                          type="button"
-                          onClick={() => toggleArchive(animal)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition-colors"
-                        >
-                          {animal.archived ? (
-                            <>
-                              <ArchiveRestore className="w-3.5 h-3.5" />
-                              <span>Restore</span>
-                            </>
-                          ) : (
-                            <>
-                              <Archive className="w-3.5 h-3.5" />
-                              <span>Archive</span>
-                            </>
-                          )}
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(animal)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-medium text-stone-700 hover:bg-stone-100 hover:text-stone-900 transition-colors"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => toggleArchive(animal)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition-colors"
+                          >
+                            {animal.archived ? (
+                              <>
+                                <ArchiveRestore className="w-3.5 h-3.5" />
+                                <span>Restore</span>
+                              </>
+                            ) : (
+                              <>
+                                <Archive className="w-3.5 h-3.5" />
+                                <span>Archive</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   )
@@ -766,10 +820,12 @@ export default function Animals() {
             <div className="px-6 py-4 border-b border-stone-100 flex items-center justify-between">
               <div>
                 <h2 className="font-sora text-lg font-bold text-stone-900">
-                  Add Animal Record
+                  {editingAnimal ? 'Edit Animal Record' : 'Add Animal Record'}
                 </h2>
                 <p className="text-xs text-stone-500">
-                  Unique ID is auto-generated from the species initials (collision-safe).
+                  {editingAnimal
+                    ? `Updating details for ${editingAnimal.name} (${editingAnimal.id}).`
+                    : 'Unique ID is auto-generated from the species initials (collision-safe).'}
                 </p>
               </div>
               <button
@@ -782,7 +838,7 @@ export default function Animals() {
               </button>
             </div>
 
-            <form onSubmit={handleAddAnimal} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+            <form onSubmit={handleSaveAnimal} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
               {submitError && (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium">
                   {submitError}
@@ -866,16 +922,19 @@ export default function Animals() {
                     <input
                       type="text"
                       required
+                      disabled={Boolean(editingAnimal)}
                       value={formCustomId}
                       onChange={(e) => {
                         setIdManuallyEdited(true)
                         setFormCustomId(e.target.value.toUpperCase())
                       }}
                       placeholder="e.g. BD-001"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50 font-mono text-sm font-semibold text-stone-900 focus:bg-white focus:outline-none focus:border-green-900"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50 font-mono text-sm font-semibold text-stone-900 focus:bg-white focus:outline-none focus:border-green-900 disabled:opacity-60 disabled:cursor-not-allowed"
                     />
                     <p className="text-[11px] text-stone-400 mt-1">
-                      Auto-generated from specie initials (e.g. BD)
+                      {editingAnimal
+                        ? 'Unique ID cannot be changed after creation'
+                        : 'Auto-generated from specie initials (e.g. BD)'}
                     </p>
                   </div>
                 </div>
@@ -985,22 +1044,27 @@ export default function Animals() {
                 </div>
               </div>
 
-              {/* Health Status */}
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
-                  Health Status
-                </label>
-                <select
-                  value={formStatus}
-                  onChange={(e) => setFormStatus(e.target.value as AnimalStatus)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:border-green-900"
-                >
-                  {STATUS_OPTIONS.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
+              {/* Read-only Health Status notice (Veterinarian only) */}
+              <div className="rounded-xl border border-stone-200 bg-stone-50/80 px-4 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Stethoscope className="w-4 h-4 text-stone-500 shrink-0" />
+                  <div>
+                    <p className="text-xs font-semibold text-stone-700">
+                      Health Status:{' '}
+                      <span className="text-stone-900">
+                        {editingAnimal ? editingAnimal.status : 'Needs Checkup'}
+                      </span>
+                    </p>
+                    <p className="text-[11px] text-stone-500">
+                      {editingAnimal
+                        ? 'Health status can only be updated by a Veterinarian.'
+                        : 'New animals default to Needs Checkup and can only be updated by a Veterinarian.'}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-orange-50 text-orange-800 border border-orange-200/60 shrink-0">
+                  {editingAnimal ? editingAnimal.status : 'Needs Checkup'}
+                </span>
               </div>
 
               <div className="pt-2 flex items-center justify-end gap-3 border-t border-stone-100">
@@ -1017,7 +1081,13 @@ export default function Animals() {
                   className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-green-950 text-white text-sm font-semibold hover:bg-green-900 disabled:opacity-60"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{submitting ? 'Saving...' : 'Save Animal Record'}</span>
+                  <span>
+                    {submitting
+                      ? 'Saving...'
+                      : editingAnimal
+                        ? 'Update Animal Record'
+                        : 'Save Animal Record'}
+                  </span>
                 </button>
               </div>
             </form>

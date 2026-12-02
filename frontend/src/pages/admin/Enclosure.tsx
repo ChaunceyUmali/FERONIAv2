@@ -12,9 +12,10 @@ import {
   RefreshCw,
   AlertCircle,
   Loader2,
+  Pencil,
 } from 'lucide-react'
 import AdminLayout from '../../components/layout/AdminLayout'
-import { api, type EnclosureRecord } from '../../lib/api'
+import { api, type EnclosureRecord, type EnclosureStatus } from '../../lib/api'
 import { generateEnclosureId } from '../../lib/idGenerator'
 
 const ENCLOSURE_TYPES = [
@@ -34,6 +35,32 @@ const FACILITIES = [
   'Breeding Center',
 ]
 
+const ENCLOSURE_STATUSES: EnclosureStatus[] = [
+  'Available',
+  'Occupied',
+  'Under Maintenance',
+  'Full',
+]
+
+const enclosureStatusStyles: Record<EnclosureStatus, { badge: string; dot: string }> = {
+  Available: {
+    badge: 'bg-emerald-50 text-emerald-800 border-emerald-200/60',
+    dot: 'bg-emerald-600',
+  },
+  Occupied: {
+    badge: 'bg-sky-50 text-sky-800 border-sky-200/60',
+    dot: 'bg-sky-600',
+  },
+  'Under Maintenance': {
+    badge: 'bg-amber-50 text-amber-800 border-amber-200/60',
+    dot: 'bg-amber-600',
+  },
+  Full: {
+    badge: 'bg-rose-50 text-rose-800 border-rose-200/60',
+    dot: 'bg-rose-600',
+  },
+}
+
 export default function Enclosure() {
   const [enclosures, setEnclosures] = useState<EnclosureRecord[]>([])
   const [loading, setLoading] = useState(true)
@@ -43,6 +70,7 @@ export default function Enclosure() {
   const [facilityFilter, setFacilityFilter] = useState('All')
   const [typeFilter, setTypeFilter] = useState('All')
   const [isAddOpen, setIsAddOpen] = useState(false)
+  const [editingEnclosure, setEditingEnclosure] = useState<EnclosureRecord | null>(null)
 
   // Form state
   const [formName, setFormName] = useState('')
@@ -54,6 +82,7 @@ export default function Enclosure() {
   const [formCapacity, setFormCapacity] = useState('4')
   const [formTemperature, setFormTemperature] = useState('')
   const [formHumidity, setFormHumidity] = useState('')
+  const [formStatus, setFormStatus] = useState<EnclosureStatus>('Available')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
@@ -109,6 +138,7 @@ export default function Enclosure() {
   }, [enclosures, searchQuery, facilityFilter, typeFilter])
 
   const resetForm = () => {
+    setEditingEnclosure(null)
     setFormName('')
     setFormType(ENCLOSURE_TYPES[0])
     setFormFacility(FACILITIES[0])
@@ -118,10 +148,27 @@ export default function Enclosure() {
     setFormCapacity('4')
     setFormTemperature('')
     setFormHumidity('')
+    setFormStatus('Available')
     setSubmitError(null)
   }
 
-  const handleAddEnclosure = async (e: React.FormEvent) => {
+  const openEditModal = (enc: EnclosureRecord) => {
+    setEditingEnclosure(enc)
+    setFormName(enc.name)
+    setFormType(enc.type)
+    setFormFacility(enc.facility)
+    setFormSpecies(enc.species)
+    setFormId(enc.id)
+    setIdManuallyEdited(true)
+    setFormCapacity(String(enc.capacity))
+    setFormTemperature(enc.temperature || '')
+    setFormHumidity(enc.humidity || '')
+    setFormStatus(enc.status || 'Available')
+    setSubmitError(null)
+    setIsAddOpen(true)
+  }
+
+  const handleSaveEnclosure = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!formId.trim() || !formName.trim() || !formSpecies.trim()) return
 
@@ -129,19 +176,37 @@ export default function Enclosure() {
     setSubmitError(null)
 
     try {
-      const created = await api.createEnclosure({
-        id: formId.trim().toUpperCase(),
-        name: formName.trim(),
-        type: formType,
-        facility: formFacility,
-        species: formSpecies.trim(),
-        capacity: Math.max(1, parseInt(formCapacity, 10) || 1),
-        temperature: formTemperature.trim(),
-        humidity: formHumidity.trim(),
-        status: 'Optimal',
-      })
+      if (editingEnclosure) {
+        const updated = await api.updateEnclosure(editingEnclosure.id, {
+          name: formName.trim(),
+          type: formType,
+          facility: formFacility,
+          species: formSpecies.trim(),
+          capacity: Math.max(1, parseInt(formCapacity, 10) || 1),
+          temperature: formTemperature.trim(),
+          humidity: formHumidity.trim(),
+          status: formStatus,
+        })
+        setEnclosures((prev) =>
+          prev.map((enc) =>
+            enc.id === updated.id ? { ...updated, occupied: enc.occupied } : enc,
+          ),
+        )
+      } else {
+        const created = await api.createEnclosure({
+          id: formId.trim().toUpperCase(),
+          name: formName.trim(),
+          type: formType,
+          facility: formFacility,
+          species: formSpecies.trim(),
+          capacity: Math.max(1, parseInt(formCapacity, 10) || 1),
+          temperature: formTemperature.trim(),
+          humidity: formHumidity.trim(),
+          status: formStatus,
+        })
+        setEnclosures((prev) => [created, ...prev])
+      }
 
-      setEnclosures((prev) => [created, ...prev])
       resetForm()
       setIsAddOpen(false)
     } catch (err) {
@@ -339,20 +404,22 @@ export default function Enclosure() {
                 <th className="py-3.5 px-4">Facility & Type</th>
                 <th className="py-3.5 px-4">Assigned Species</th>
                 <th className="py-3.5 px-4">Climate</th>
-                <th className="py-3.5 px-6 text-right">Capacity</th>
+                <th className="py-3.5 px-4">Capacity</th>
+                <th className="py-3.5 px-4">Status</th>
+                <th className="py-3.5 px-6 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-12 px-6 text-center text-stone-400">
+                  <td colSpan={7} className="py-12 px-6 text-center text-stone-400">
                     <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-stone-400" />
                     Loading enclosures from Supabase...
                   </td>
                 </tr>
               ) : filteredEnclosures.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 px-6 text-center text-stone-400">
+                  <td colSpan={7} className="py-12 px-6 text-center text-stone-400">
                     No enclosures found. Click "Add Enclosure" to create one.
                   </td>
                 </tr>
@@ -360,6 +427,9 @@ export default function Enclosure() {
                 filteredEnclosures.map((enc) => {
                   const occupied = enc.occupied ?? 0
                   const isFull = occupied >= enc.capacity
+                  const currentStatus: EnclosureStatus =
+                    enc.status in enclosureStatusStyles ? enc.status : 'Available'
+                  const statusStyle = enclosureStatusStyles[currentStatus]
                   return (
                     <tr key={enc.id} className="hover:bg-stone-50/70 transition-colors">
                       <td className="py-3.5 px-6">
@@ -395,16 +465,36 @@ export default function Enclosure() {
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-6 text-right">
+                      <td className="py-3.5 px-4">
                         <span
                           className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums ${
                             isFull
                               ? 'bg-amber-50 text-amber-800'
-                              : 'bg-emerald-50 text-emerald-800'
+                              : 'bg-stone-100 text-stone-700'
                           }`}
                         >
                           {occupied} / {enc.capacity}
                         </span>
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${statusStyle.badge}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`} />
+                          {currentStatus}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-6 text-right">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(enc)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 text-xs font-medium text-stone-700 hover:bg-stone-100 hover:text-stone-900 transition-colors"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
                       </td>
                     </tr>
                   )
@@ -433,10 +523,12 @@ export default function Enclosure() {
             <div className="px-6 py-4 border-b border-stone-100 flex items-center justify-between">
               <div>
                 <h2 className="font-sora text-lg font-bold text-stone-900">
-                  Add New Enclosure
+                  {editingEnclosure ? 'Edit Enclosure' : 'Add New Enclosure'}
                 </h2>
                 <p className="text-xs text-stone-500">
-                  Unique ID is generated from Facility + Species (e.g. MF-BD-001).
+                  {editingEnclosure
+                    ? `Updating details for ${editingEnclosure.name} (${editingEnclosure.id}).`
+                    : 'Unique ID is generated from Facility + Species (e.g. MF-BD-001).'}
                 </p>
               </div>
               <button
@@ -449,7 +541,7 @@ export default function Enclosure() {
               </button>
             </div>
 
-            <form onSubmit={handleAddEnclosure} className="p-6 space-y-4">
+            <form onSubmit={handleSaveEnclosure} className="p-6 space-y-4">
               {submitError && (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium">
                   {submitError}
@@ -499,13 +591,14 @@ export default function Enclosure() {
                   <input
                     type="text"
                     required
+                    disabled={Boolean(editingEnclosure)}
                     value={formId}
                     onChange={(e) => {
                       setIdManuallyEdited(true)
                       setFormId(e.target.value.toUpperCase())
                     }}
                     placeholder="e.g. MF-BD-001"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50 font-mono text-sm font-semibold text-stone-900 focus:bg-white focus:outline-none focus:border-green-900"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-50 font-mono text-sm font-semibold text-stone-900 focus:bg-white focus:outline-none focus:border-green-900 disabled:opacity-60 disabled:cursor-not-allowed"
                   />
                 </div>
 
@@ -588,6 +681,24 @@ export default function Enclosure() {
                 </div>
               </div>
 
+              {/* Enclosure Status */}
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
+                  Status
+                </label>
+                <select
+                  value={formStatus}
+                  onChange={(e) => setFormStatus(e.target.value as EnclosureStatus)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:border-green-900"
+                >
+                  {ENCLOSURE_STATUSES.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div className="pt-2 flex items-center justify-end gap-3 border-t border-stone-100">
                 <button
                   type="button"
@@ -602,7 +713,13 @@ export default function Enclosure() {
                   className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-green-950 text-white text-sm font-semibold hover:bg-green-900 disabled:opacity-60"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>{submitting ? 'Saving...' : 'Save Enclosure'}</span>
+                  <span>
+                    {submitting
+                      ? 'Saving...'
+                      : editingEnclosure
+                        ? 'Update Enclosure'
+                        : 'Save Enclosure'}
+                  </span>
                 </button>
               </div>
             </form>
