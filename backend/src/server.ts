@@ -19,9 +19,16 @@ app.use(express.json({ limit: "10mb" }));
 
 function requireSupabase(res: express.Response) {
   if (!supabase || !isSupabaseConfigured) {
+    const hasUrl = Boolean(process.env.SUPABASE_URL);
+    const hasKey = Boolean(
+      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY
+    );
     res.status(503).json({
-      error:
-        "Supabase is not configured. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to backend/.env and restart the backend.",
+      error: `Supabase is not configured (SUPABASE_URL: ${
+        hasUrl ? "set" : "missing"
+      }, SUPABASE_SERVICE_ROLE_KEY: ${
+        hasKey ? "set" : "missing"
+      }). Add them to backend/.env locally or Vercel Environment Variables and redeploy.`,
     });
     return null;
   }
