@@ -18,6 +18,18 @@ export function getLocalDateISO(offsetDays = 0): string {
   return `${year}-${month}-${day}`
 }
 
+function addDaysISO(isoDate: string, days: number): string {
+  const parts = isoDate.split('-')
+  if (parts.length !== 3) return isoDate
+  const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+  if (Number.isNaN(date.getTime())) return isoDate
+  date.setDate(date.getDate() + days)
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 export const currentVetFallback: VetUser = {
   id: 'VET-01',
   name: 'Dr. Sarah Reyes',
@@ -39,6 +51,10 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
   const threeDaysAgo = getLocalDateISO(-3)
   const tenDaysAgo = getLocalDateISO(-10)
 
+  const sevenDaysAgo = getLocalDateISO(-7)
+  const thirtyDaysAgo = getLocalDateISO(-30)
+  const sixtyDaysAgo = getLocalDateISO(-60)
+
   const animals: AnimalRecord[] = [
     {
       id: 'ANM-089',
@@ -48,6 +64,14 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
       gender: 'Male',
       enclosureId: 'ENC-02',
       status: 'Healthy',
+      age: '6 years 2 months',
+      currentWeightKg: 4.85,
+      weightRecordedAt: sevenDaysAgo,
+      weightHistory: [
+        { date: sevenDaysAgo, weightKg: 4.85, recordedBy: 'Dr. Sarah Reyes', note: 'Pre-winter routine avian check' },
+        { date: thirtyDaysAgo, weightKg: 4.9, recordedBy: 'Keeper M. Santos', note: 'Monthly raptor weigh-in' },
+        { date: sixtyDaysAgo, weightKg: 4.82, recordedBy: 'Dr. Sarah Reyes', note: 'Baseline annual weight' },
+      ],
       image:
         'https://images.unsplash.com/photo-1611689342806-0863700ce1e4?auto=format&fit=crop&w=160&q=80',
     },
@@ -59,6 +83,14 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
       gender: 'Female',
       enclosureId: 'ENC-07',
       status: 'Under Observation',
+      age: '4 years 8 months',
+      currentWeightKg: 14.2,
+      weightRecordedAt: threeDaysAgo,
+      weightHistory: [
+        { date: threeDaysAgo, weightKg: 14.2, recordedBy: 'Keeper R. Alvarez', note: 'Post-shed observation weigh-in' },
+        { date: thirtyDaysAgo, weightKg: 14.4, recordedBy: 'Dr. Sarah Reyes', note: 'Routine reptile check' },
+        { date: sixtyDaysAgo, weightKg: 14.0, recordedBy: 'Keeper R. Alvarez', note: 'Monthly feeding log weight' },
+      ],
       image:
         'https://images.unsplash.com/photo-1531386151447-fd76ad50012f?auto=format&fit=crop&w=160&q=80',
     },
@@ -70,6 +102,14 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
       gender: 'Male',
       enclosureId: 'ENC-01',
       status: 'Healthy',
+      age: '3 years 4 months',
+      currentWeightKg: 48.5,
+      weightRecordedAt: sevenDaysAgo,
+      weightHistory: [
+        { date: sevenDaysAgo, weightKg: 48.5, recordedBy: 'Keeper J. Reyes', note: 'Monthly cervid weight tracking' },
+        { date: thirtyDaysAgo, weightKg: 48.1, recordedBy: 'Dr. Sarah Reyes', note: 'Routine hoof & body score check' },
+        { date: sixtyDaysAgo, weightKg: 47.6, recordedBy: 'Keeper J. Reyes', note: 'Baseline seasonal weigh-in' },
+      ],
       image:
         'https://images.unsplash.com/photo-1484406566174-9da000fda645?auto=format&fit=crop&w=160&q=80',
     },
@@ -81,6 +121,13 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
       gender: 'Female',
       enclosureId: 'ENC-11',
       status: 'Quarantine',
+      age: '2 years 1 month',
+      currentWeightKg: 0.56,
+      weightRecordedAt: threeDaysAgo,
+      weightHistory: [
+        { date: threeDaysAgo, weightKg: 0.56, recordedBy: 'Keeper M. Santos', note: 'Quarantine intake weigh-in' },
+        { date: tenDaysAgo, weightKg: 0.54, recordedBy: 'Dr. Sarah Reyes', note: 'Transfer intake weight' },
+      ],
       image:
         'https://images.unsplash.com/photo-1552728089-57bdde30beb3?auto=format&fit=crop&w=160&q=80',
     },
@@ -92,6 +139,13 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
       gender: 'Female',
       enclosureId: 'ENC-04',
       status: 'Under Treatment',
+      age: '2 years 9 months',
+      currentWeightKg: 0.12,
+      weightRecordedAt: threeDaysAgo,
+      weightHistory: [
+        { date: threeDaysAgo, weightKg: 0.12, recordedBy: 'Dr. Sarah Reyes', note: 'Pre-treatment respiratory checkup' },
+        { date: thirtyDaysAgo, weightKg: 0.125, recordedBy: 'Keeper J. Reyes', note: 'Nocturnal habitat weigh-in' },
+      ],
       image:
         'https://images.unsplash.com/photo-1540573133985-87b6da6d54a9?auto=format&fit=crop&w=160&q=80',
     },
@@ -103,6 +157,14 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
       gender: 'Male',
       enclosureId: null,
       status: 'Injured',
+      age: '5 years 6 months',
+      currentWeightKg: 3.2,
+      weightRecordedAt: yesterday,
+      weightHistory: [
+        { date: yesterday, weightKg: 3.2, recordedBy: 'Dr. Sarah Reyes', note: 'Trauma triage admission weight' },
+        { date: thirtyDaysAgo, weightKg: 3.35, recordedBy: 'Keeper M. Santos', note: 'Routine enclosure weigh-in' },
+        { date: sixtyDaysAgo, weightKg: 3.3, recordedBy: 'Dr. Sarah Reyes', note: 'Baseline wellness weigh-in' },
+      ],
       image:
         'https://images.unsplash.com/photo-1504450874802-0ba2bcd9b5ae?auto=format&fit=crop&w=160&q=80',
     },
@@ -114,6 +176,13 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
       gender: 'Female',
       enclosureId: 'ENC-02',
       status: 'Healthy',
+      age: '3 years 11 months',
+      currentWeightKg: 0.64,
+      weightRecordedAt: yesterday,
+      weightHistory: [
+        { date: yesterday, weightKg: 0.64, recordedBy: 'Dr. Sarah Reyes', note: 'Follow-up wing clearance check' },
+        { date: tenDaysAgo, weightKg: 0.62, recordedBy: 'Keeper R. Alvarez', note: 'Case intake weigh-in' },
+      ],
       image:
         'https://images.unsplash.com/photo-1444464666168-49d633b86797?auto=format&fit=crop&w=160&q=80',
     },
@@ -161,6 +230,39 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
       priority: 'Normal',
       reportedByKeeper: 'Keeper M. Santos',
       reportedAt: `${yesterday} 02:15 PM`,
+      isNew: false,
+      status: 'Pending Review',
+    },
+    {
+      id: 'OBS-205',
+      animalId: 'ANM-089',
+      caseId: null,
+      concern: 'Decreased appetite and less active than usual. No visible injury.',
+      priority: 'Normal',
+      reportedByKeeper: 'Keeper M. Santos',
+      reportedAt: `${yesterday} 08:30 AM`,
+      isNew: false,
+      status: 'Pending Review',
+    },
+    {
+      id: 'OBS-206',
+      animalId: 'ANM-095',
+      caseId: null,
+      concern: 'Slightly slower to approach morning forage; gait and alertness normal.',
+      priority: 'Normal',
+      reportedByKeeper: 'Keeper J. Reyes',
+      reportedAt: `${yesterday} 09:45 AM`,
+      isNew: false,
+      status: 'Pending Review',
+    },
+    {
+      id: 'OBS-207',
+      animalId: 'ANM-112',
+      caseId: null,
+      concern: 'Mild resting wing droop observed briefly after perch transfer; appetite steady.',
+      priority: 'Normal',
+      reportedByKeeper: 'Keeper R. Alvarez',
+      reportedAt: `${yesterday} 01:20 PM`,
       isNew: false,
       status: 'Pending Review',
     },
@@ -230,6 +332,8 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
       scheduledDate: today,
       scheduledTime: '09:00 AM',
       status: 'Scheduled',
+      requestedBy: 'Admin',
+      reason: 'Routine Checkup for Haribon — evaluate appetite & activity change',
       performedBy: currentVetFallback.name,
     },
     {
@@ -240,6 +344,8 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
       scheduledDate: today,
       scheduledTime: '10:30 AM',
       status: 'Scheduled',
+      requestedBy: 'Admin',
+      reason: 'Routine Checkup for Bantay — morning forage observation check',
       performedBy: currentVetFallback.name,
     },
     {
@@ -250,6 +356,8 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
       scheduledDate: tomorrow,
       scheduledTime: '01:30 PM',
       status: 'Scheduled',
+      requestedBy: 'Admin',
+      reason: 'Routine Checkup for Maya — perch posture & wing symmetry review',
       performedBy: currentVetFallback.name,
     },
     {
@@ -260,7 +368,51 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
       scheduledDate: inTwoDays,
       scheduledTime: '09:30 AM',
       status: 'Scheduled',
+      requestedBy: 'Admin',
+      reason: 'Quarantine intake protocol monitoring',
       performedBy: currentVetFallback.name,
+    },
+    {
+      id: 'EXM-398',
+      caseId: 'CASE-102',
+      animalId: 'ANM-104',
+      examType: 'Routine Checkup',
+      scheduledDate: today,
+      scheduledTime: '09:30 AM',
+      status: 'Completed',
+      requestedBy: 'Keeper J. Reyes',
+      reason: 'Respiratory therapy response checkup',
+      findingStatus: 'Requires Treatment',
+      vitals: 'Weight 0.12 kg · Temp 37.8°C · HR 182 bpm · RR 28 breaths/min',
+      clinicalNotes: 'Mild respiratory signs. Continue medication and monitor response.',
+      performedBy: currentVetFallback.name,
+      measurements: {
+        weightKg: 0.12,
+        temperatureC: '37.8',
+        heartRateBpm: '182',
+        respiratoryRateBpm: '28',
+      },
+      physicalFindings: {
+        generalAppearance: 'Alert and responsive on perch',
+        bodyCondition: 'Ideal (3/5)',
+        respiratory: 'Mild upper airway wheeze',
+      },
+      assessment: {
+        overallAssessment: 'Requires Treatment',
+        diagnosis: 'Respiratory Irritation',
+        findingsSummary: 'Mild respiratory signs. Continue medication and monitor response.',
+        treatmentPlan: {
+          treatmentName: 'Respiratory Care',
+          medicationName: 'Enrofloxacin Nebulization',
+          dosage: '5 mg/kg',
+          frequency: 'Twice daily (q12h)',
+          startDate: threeDaysAgo,
+          endDate: addDaysISO(threeDaysAgo, 7),
+          durationDays: 7,
+          instructionsForKeeper:
+            'Administer nebulization session morning and evening in quiet chamber; monitor breathing effort and appetite.',
+        },
+      },
     },
     {
       id: 'EXM-396',
@@ -271,22 +423,151 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
       scheduledTime: '04:15 PM',
       status: 'Completed',
       findingStatus: 'Requires Treatment',
-      vitals: 'Weight 3.2 kg · Mild dehydration',
+      vitals: 'Weight 3.2 kg · Temp 29.4°C · HR 44 bpm · RR 16 breaths/min',
       clinicalNotes: 'Initial trauma triage; cleaned laceration and initiated analgesia.',
       performedBy: currentVetFallback.name,
+      measurements: {
+        weightKg: 3.2,
+        temperatureC: '29.4',
+        heartRateBpm: '44',
+        respiratoryRateBpm: '16',
+      },
+      physicalFindings: {
+        generalAppearance: 'Quiet but responsive',
+        bodyCondition: 'Ideal (3/5)',
+        integumentOthers: 'Superficial left forelimb laceration, clean margins post-lavage',
+      },
+      assessment: {
+        overallAssessment: 'Requires Treatment',
+        diagnosis: 'Forelimb Laceration',
+        findingsSummary: 'Initial trauma triage; cleaned laceration and initiated analgesia.',
+      },
     },
     {
       id: 'EXM-395',
       caseId: 'CASE-098',
       animalId: 'ANM-112',
-      examType: 'Follow-up Examination',
+      examType: 'Follow-up Checkup',
       scheduledDate: yesterday,
       scheduledTime: '02:00 PM',
       status: 'Completed',
       findingStatus: 'Healthy / Stable',
-      vitals: 'Weight 0.64 kg · Normal wing extension',
+      vitals: 'Weight 0.64 kg · Temp 40.5°C · HR 210 bpm · RR 32 breaths/min',
       clinicalNotes: 'Confirmed full recovery during follow-up examination for CASE-098.',
       performedBy: currentVetFallback.name,
+      measurements: {
+        weightKg: 0.64,
+        temperatureC: '40.5',
+        heartRateBpm: '210',
+        respiratoryRateBpm: '32',
+      },
+      physicalFindings: {
+        generalAppearance: 'Alert, bright, and responsive',
+        bodyCondition: 'Ideal (3/5)',
+        skinCoatFeathers: 'Symmetrical wing extension, clean plumage',
+      },
+      assessment: {
+        overallAssessment: 'Healthy',
+        findingsSummary: 'Confirmed full recovery during follow-up examination for CASE-098.',
+      },
+    },
+    {
+      id: 'EXM-394',
+      caseId: 'CASE-102',
+      animalId: 'ANM-104',
+      examType: 'Follow-up Checkup',
+      scheduledDate: threeDaysAgo,
+      scheduledTime: '10:00 AM',
+      status: 'Completed',
+      findingStatus: 'Requires Treatment',
+      vitals: 'Weight 0.12 kg · Temp 38.0°C · HR 188 bpm · RR 30 breaths/min',
+      clinicalNotes: 'Initiated nebulized antimicrobial therapy for nocturnal wheezing.',
+      performedBy: currentVetFallback.name,
+      measurements: {
+        weightKg: 0.12,
+        temperatureC: '38.0',
+        heartRateBpm: '188',
+        respiratoryRateBpm: '30',
+      },
+      physicalFindings: {
+        generalAppearance: 'Slightly subdued during daytime rest',
+        respiratory: 'Mild nocturnal wheeze noted on auscultation',
+      },
+      assessment: {
+        overallAssessment: 'Requires Treatment',
+        diagnosis: 'Respiratory Irritation',
+        findingsSummary: 'Initiated nebulized antimicrobial therapy for nocturnal wheezing.',
+      },
+    },
+    {
+      id: 'EXM-391',
+      caseId: null,
+      animalId: 'ANM-108',
+      examType: 'Routine Checkup',
+      scheduledDate: thirtyDaysAgo,
+      scheduledTime: '11:00 AM',
+      status: 'Completed',
+      findingStatus: 'Healthy / Stable',
+      vitals: 'Weight 3.35 kg · Temp 29.8°C · HR 42 bpm · RR 15 breaths/min',
+      clinicalNotes: 'Baseline enclosure wellness examination unremarkable.',
+      performedBy: currentVetFallback.name,
+      measurements: {
+        weightKg: 3.35,
+        temperatureC: '29.8',
+        heartRateBpm: '42',
+        respiratoryRateBpm: '15',
+      },
+      assessment: {
+        overallAssessment: 'Healthy',
+        findingsSummary: 'Baseline enclosure wellness examination unremarkable.',
+      },
+    },
+    {
+      id: 'EXM-390',
+      caseId: null,
+      animalId: 'ANM-104',
+      examType: 'Initial Checkup',
+      scheduledDate: thirtyDaysAgo,
+      scheduledTime: '03:00 PM',
+      status: 'Completed',
+      findingStatus: 'Healthy / Stable',
+      vitals: 'Weight 0.125 kg · Temp 37.9°C · HR 178 bpm · RR 26 breaths/min',
+      clinicalNotes: 'Baseline nocturnal primate wellness checkup.',
+      performedBy: currentVetFallback.name,
+      measurements: {
+        weightKg: 0.125,
+        temperatureC: '37.9',
+        heartRateBpm: '178',
+        respiratoryRateBpm: '26',
+      },
+      assessment: {
+        overallAssessment: 'Healthy',
+        findingsSummary: 'Baseline nocturnal primate wellness checkup.',
+      },
+    },
+    {
+      id: 'EXM-389',
+      caseId: 'CASE-098',
+      animalId: 'ANM-112',
+      examType: 'Initial Checkup',
+      scheduledDate: tenDaysAgo,
+      scheduledTime: '09:30 AM',
+      status: 'Completed',
+      findingStatus: 'Requires Treatment',
+      vitals: 'Weight 0.62 kg · Temp 40.6°C · HR 215 bpm · RR 34 breaths/min',
+      clinicalNotes: 'Minor wing feather strain noted on intake; rest protocol initiated.',
+      performedBy: currentVetFallback.name,
+      measurements: {
+        weightKg: 0.62,
+        temperatureC: '40.6',
+        heartRateBpm: '215',
+        respiratoryRateBpm: '34',
+      },
+      assessment: {
+        overallAssessment: 'Requires Treatment',
+        diagnosis: 'Wing Feather Strain',
+        findingsSummary: 'Minor wing feather strain noted on intake; rest protocol initiated.',
+      },
     },
   ]
 
@@ -295,14 +576,19 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
       id: 'TRT-301',
       caseId: 'CASE-102',
       animalId: 'ANM-104',
+      treatmentName: 'Respiratory Care',
       medicationName: 'Enrofloxacin Nebulization',
       dosage: '5 mg/kg',
       frequency: 'Twice daily (q12h)',
       route: 'Inhalation',
+      startDate: threeDaysAgo,
+      endDate: addDaysISO(threeDaysAgo, 7),
       durationDays: 7,
       currentDay: 3,
       status: 'Active',
       clinicalIndication: 'Mild lower respiratory tract wheeze',
+      instructionsForKeeper:
+        'Administer nebulization session morning and evening in quiet chamber; monitor breathing effort and appetite.',
       prescribedByVet: currentVetFallback.name,
       prescribedAt: `${threeDaysAgo} 10:00 AM`,
       dispensingStatus: 'Dispensed',
@@ -324,19 +610,88 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
           notes: 'Clearer breath sounds post-session.',
         },
       ],
+      updates: [
+        {
+          id: 'UPD-101',
+          senderRole: 'Keeper',
+          senderName: 'Keeper J. Reyes',
+          createdAt: `${yesterday} 08:30 AM`,
+          priority: 'Medium',
+          message:
+            'Medication given as scheduled. Appetite has slightly improved and Tala is more active during morning misting.',
+          attachments: [
+            {
+              id: 'ATT-101',
+              url: 'https://images.unsplash.com/photo-1540573133985-87b6da6d54a9?auto=format&fit=crop&w=400&q=80',
+              caption: 'Morning habitat observation',
+            },
+          ],
+        },
+        {
+          id: 'UPD-102',
+          senderRole: 'Veterinarian',
+          senderName: currentVetFallback.name,
+          createdAt: `${yesterday} 11:15 AM`,
+          message:
+            'Good progress. Continue the twice-daily nebulization and monitor nocturnal respiratory rate for further improvement.',
+        },
+      ],
+      historyEvents: [
+        {
+          id: 'HIST-101',
+          timestamp: `${threeDaysAgo} 10:00 AM`,
+          actor: currentVetFallback.name,
+          action: 'Treatment Plan Prescribed',
+          details: 'Enrofloxacin Nebulization (5 mg/kg, Twice daily (q12h) for 7 days)',
+        },
+        {
+          id: 'HIST-102',
+          timestamp: `${threeDaysAgo} 10:25 AM`,
+          actor: 'Vet Pharmacy · R. Alvarez',
+          action: 'Medication Dispensed',
+          details: 'Dispensed nebulization vials for ENC-04 care schedule',
+        },
+      ],
+      planUpdates: [
+        {
+          id: 'PLAN-301-1',
+          entryNumber: 1,
+          updatedAt: `${threeDaysAgo} 10:00 AM`,
+          updatedBy: currentVetFallback.name,
+          isInitial: true,
+          previousPlan: null,
+          newPlan: {
+            treatmentName: 'Respiratory Care',
+            medicationName: 'Enrofloxacin Nebulization',
+            dosage: '5 mg/kg',
+            frequency: 'Twice daily (q12h)',
+            startDate: threeDaysAgo,
+            endDate: addDaysISO(threeDaysAgo, 7),
+            durationDays: 7,
+            instructionsForKeeper:
+              'Administer nebulization session morning and evening in quiet chamber; monitor breathing effort and appetite.',
+          },
+          changesMade: 'Initial treatment plan.',
+        },
+      ],
     },
     {
       id: 'TRT-302',
       caseId: 'CASE-101',
       animalId: 'ANM-108',
+      treatmentName: 'Wound & Pain Care',
       medicationName: 'Meloxicam Suspension',
       dosage: '0.2 mg/kg',
       frequency: 'Once daily (q24h)',
       route: 'Oral',
+      startDate: yesterday,
+      endDate: addDaysISO(yesterday, 5),
       durationDays: 5,
       currentDay: 1,
       status: 'Active',
       clinicalIndication: 'Forelimb soft-tissue pain & inflammation',
+      instructionsForKeeper:
+        'Give oral suspension once daily with morning feeding and keep forelimb dressing dry and clean.',
       prescribedByVet: currentVetFallback.name,
       prescribedAt: `${yesterday} 04:40 PM`,
       dispensingStatus: 'Dispensed',
@@ -346,8 +701,50 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
         {
           id: 'ADM-903',
           administeredAt: `${yesterday} 05:15 PM`,
-          administeredBy: 'Dr. Sarah Reyes',
+          administeredBy: currentVetFallback.name,
           doseGiven: '0.2 mg/kg PO',
+        },
+      ],
+      updates: [
+        {
+          id: 'UPD-201',
+          senderRole: 'Keeper',
+          senderName: 'Keeper M. Santos',
+          createdAt: `${today} 07:50 AM`,
+          priority: 'High',
+          message:
+            'Forelimb bandage remains intact and clean. Rajah accepted offered prey item readily this morning.',
+        },
+      ],
+      historyEvents: [
+        {
+          id: 'HIST-201',
+          timestamp: `${yesterday} 04:40 PM`,
+          actor: currentVetFallback.name,
+          action: 'Treatment Plan Prescribed',
+          details: 'Meloxicam Suspension (0.2 mg/kg, Once daily (q24h) for 5 days)',
+        },
+      ],
+      planUpdates: [
+        {
+          id: 'PLAN-302-1',
+          entryNumber: 1,
+          updatedAt: `${yesterday} 04:40 PM`,
+          updatedBy: currentVetFallback.name,
+          isInitial: true,
+          previousPlan: null,
+          newPlan: {
+            treatmentName: 'Wound & Pain Care',
+            medicationName: 'Meloxicam Suspension',
+            dosage: '0.2 mg/kg',
+            frequency: 'Once daily (q24h)',
+            startDate: yesterday,
+            endDate: addDaysISO(yesterday, 5),
+            durationDays: 5,
+            instructionsForKeeper:
+              'Give oral suspension once daily with morning feeding and keep forelimb dressing dry and clean.',
+          },
+          changesMade: 'Initial treatment plan.',
         },
       ],
     },
@@ -355,18 +752,154 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
       id: 'TRT-303',
       caseId: 'CASE-103',
       animalId: 'ANM-092',
+      treatmentName: 'Skin Care',
       medicationName: 'Silver Sulfadiazine 1% Cream',
       dosage: 'Thin topical layer',
       frequency: 'Once daily',
       route: 'Topical',
+      startDate: threeDaysAgo,
+      endDate: addDaysISO(threeDaysAgo, 7),
       durationDays: 7,
       currentDay: 4,
       status: 'Active',
       clinicalIndication: 'Dorsal scale abrasion prophylaxis',
+      instructionsForKeeper:
+        'Apply thin topical layer over dorsal abrasion once daily after enclosure inspection; avoid excessive humidity.',
       prescribedByVet: currentVetFallback.name,
       prescribedAt: `${threeDaysAgo} 02:00 PM`,
       dispensingStatus: 'Pending Dispense',
       administrationLogs: [],
+      updates: [
+        {
+          id: 'UPD-301',
+          senderRole: 'Keeper',
+          senderName: 'Keeper R. Alvarez',
+          createdAt: `${yesterday} 02:10 PM`,
+          priority: 'Medium',
+          message:
+            'Dorsal scales look dry and clean with no redness around the edges. Keeping basking spot temperature steady.',
+        },
+      ],
+      historyEvents: [
+        {
+          id: 'HIST-301',
+          timestamp: `${threeDaysAgo} 02:00 PM`,
+          actor: currentVetFallback.name,
+          action: 'Treatment Plan Prescribed',
+          details: 'Silver Sulfadiazine 1% Cream (Thin topical layer, Once daily for 7 days)',
+        },
+      ],
+      planUpdates: [
+        {
+          id: 'PLAN-303-1',
+          entryNumber: 1,
+          updatedAt: `${threeDaysAgo} 02:00 PM`,
+          updatedBy: currentVetFallback.name,
+          isInitial: true,
+          previousPlan: null,
+          newPlan: {
+            treatmentName: 'Skin Care',
+            medicationName: 'Silver Sulfadiazine 1% Cream',
+            dosage: 'Thin topical layer',
+            frequency: 'Once daily',
+            startDate: threeDaysAgo,
+            endDate: addDaysISO(threeDaysAgo, 7),
+            durationDays: 7,
+            instructionsForKeeper:
+              'Apply thin topical layer over dorsal abrasion once daily after enclosure inspection; avoid excessive humidity.',
+          },
+          changesMade: 'Initial treatment plan.',
+        },
+      ],
+    },
+    {
+      id: 'TRT-300',
+      caseId: 'CASE-098',
+      animalId: 'ANM-112',
+      treatmentName: 'Supportive Care',
+      medicationName: 'Vitamin B-Complex & Rest Protocol',
+      dosage: '0.3 mL',
+      frequency: 'Once daily',
+      route: 'Supportive Care',
+      startDate: tenDaysAgo,
+      endDate: addDaysISO(tenDaysAgo, 7),
+      durationDays: 7,
+      currentDay: 7,
+      status: 'Completed',
+      clinicalIndication: 'Minor wing feather strain recovery',
+      instructionsForKeeper:
+        'Provide low-perch rest enclosure and administer daily supportive supplement until follow-up clearance.',
+      prescribedByVet: currentVetFallback.name,
+      prescribedAt: `${tenDaysAgo} 09:30 AM`,
+      dispensingStatus: 'Dispensed',
+      dispensedBy: 'Vet Pharmacy · R. Alvarez',
+      dispensedAt: `${tenDaysAgo} 09:50 AM`,
+      completedAt: `${yesterday} 02:15 PM`,
+      completedBy: currentVetFallback.name,
+      completionNotes: 'Full flight symmetry restored; cleared for Aviary North.',
+      administrationLogs: [
+        {
+          id: 'ADM-899',
+          administeredAt: `${threeDaysAgo} 09:00 AM`,
+          administeredBy: 'Keeper R. Alvarez',
+          doseGiven: '0.3 mL oral with morning feed',
+        },
+      ],
+      updates: [
+        {
+          id: 'UPD-099',
+          senderRole: 'Keeper',
+          senderName: 'Keeper R. Alvarez',
+          createdAt: `${threeDaysAgo} 09:15 AM`,
+          priority: 'Normal',
+          message: 'Maya is perching comfortably on upper branches with balanced wing posture.',
+        },
+        {
+          id: 'UPD-100',
+          senderRole: 'Veterinarian',
+          senderName: currentVetFallback.name,
+          createdAt: `${yesterday} 02:15 PM`,
+          message: 'Follow-up exam confirmed full recovery. Treatment completed and cleared.',
+        },
+      ],
+      historyEvents: [
+        {
+          id: 'HIST-098',
+          timestamp: `${tenDaysAgo} 09:30 AM`,
+          actor: currentVetFallback.name,
+          action: 'Treatment Plan Prescribed',
+          details: 'Vitamin B-Complex & Rest Protocol (0.3 mL, Once daily for 7 days)',
+        },
+        {
+          id: 'HIST-099',
+          timestamp: `${yesterday} 02:15 PM`,
+          actor: currentVetFallback.name,
+          action: 'Treatment Completed',
+          details: 'Full flight symmetry restored; cleared for Aviary North.',
+        },
+      ],
+      planUpdates: [
+        {
+          id: 'PLAN-300-1',
+          entryNumber: 1,
+          updatedAt: `${tenDaysAgo} 09:30 AM`,
+          updatedBy: currentVetFallback.name,
+          isInitial: true,
+          previousPlan: null,
+          newPlan: {
+            treatmentName: 'Supportive Care',
+            medicationName: 'Vitamin B-Complex & Rest Protocol',
+            dosage: '0.3 mL',
+            frequency: 'Once daily',
+            startDate: tenDaysAgo,
+            endDate: addDaysISO(tenDaysAgo, 7),
+            durationDays: 7,
+            instructionsForKeeper:
+              'Provide low-perch rest enclosure and administer daily supportive supplement until follow-up clearance.',
+          },
+          changesMade: 'Initial treatment plan.',
+        },
+      ],
     },
   ]
 
@@ -435,6 +968,8 @@ export function buildVetFallbackData(missingEndpoints: string[]): VetDashboardDa
     examinations,
     treatments,
     followUps,
+    rescheduleRequests: [],
+    followUpRequests: [],
     currentVet: currentVetFallback,
     dataSource: 'fallback',
     missingEndpoints,

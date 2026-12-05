@@ -95,7 +95,7 @@ export function VetHeaderActions({
         title="QR Scanner"
         className={`${
           compact ? 'w-9 h-9' : 'w-10 h-10'
-        } rounded-xl bg-white border border-stone-200/90 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-200 flex items-center justify-center transition-colors shadow-2xs`}
+        } rounded-full bg-white border border-stone-200/90 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-200 flex items-center justify-center transition-colors shadow-2xs`}
       >
         <QrCode className="w-[18px] h-[18px]" />
       </button>
@@ -112,7 +112,7 @@ export function VetHeaderActions({
           title="Notifications"
           className={`${
             compact ? 'w-9 h-9' : 'w-10 h-10'
-          } relative rounded-xl bg-white border border-stone-200/90 text-stone-700 hover:bg-stone-50 flex items-center justify-center transition-colors shadow-2xs`}
+          } relative rounded-full bg-white border border-stone-200/90 text-stone-700 hover:bg-stone-50 flex items-center justify-center transition-colors shadow-2xs`}
         >
           <Bell className="w-[18px] h-[18px]" />
           {alertCount > 0 && (
